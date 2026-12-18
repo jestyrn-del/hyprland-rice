@@ -17,7 +17,7 @@ hl.config({
 })
 
 hl.bind("SUPER + Return", hl.dsp.exec_cmd("kitty"))
-hl.bind("SUPER + Q", hl.dsp.window.close())
+hl.bind("SUPER + K", hl.dsp.window.close())
 hl.bind("SUPER + F", hl.dsp.window.fullscreen())
 hl.bind("SUPER + V", hl.dsp.window.float({ action = "toggle" }))
 hl.bind("SUPER + SHIFT + Escape", hl.dsp.exit())
