@@ -17,13 +17,25 @@ hl.config({
 })
 
 hl.bind("SUPER + Return", hl.dsp.exec_cmd("kitty"))
+hl.bind("SUPER + space", hl.dsp.exec_cmd("rofi -show drun"))
+hl.bind("SUPER + L", hl.dsp.exec_cmd("hyprlock"))
+hl.bind("SUPER + J", hl.dsp.layout("togglesplit"))
 hl.bind("SUPER + K", hl.dsp.window.close())
 hl.bind("SUPER + F", hl.dsp.window.fullscreen())
 hl.bind("SUPER + V", hl.dsp.window.float({ action = "toggle" }))
 hl.bind("SUPER + SHIFT + Escape", hl.dsp.exit())
 
-for _, direction in ipairs({ "left", "right", "up", "down" }) do
+local resize_steps = {
+    left  = { x = -30, y = 0 },
+    right = { x = 30, y = 0 },
+    up    = { x = 0, y = -30 },
+    down  = { x = 0, y = 30 },
+}
+for direction, step in pairs(resize_steps) do
     hl.bind("SUPER + " .. direction, hl.dsp.focus({ direction = direction }))
+    hl.bind("SUPER + SHIFT + " .. direction, hl.dsp.window.move({ direction = direction }))
+    hl.bind("SUPER + CTRL + " .. direction,
+        hl.dsp.window.resize({ x = step.x, y = step.y, relative = true }), { repeating = true })
 end
 
 -- Пространства общие для сессии. Монитор можно выбрать позднее на своём стенде.
