@@ -91,3 +91,38 @@ ln -sT "$PWD/configs/fish/functions/n.fish" "$config_dir/fish/functions/n.fish"
 3. Скрипт отвечает только за пакеты. Автозапуск агента polkit, блокировка по таймеру, конфиги панели, выбор сетевого сервиса и вход в Hyprland требуют отдельной настройки. Домашние конфиги скрипт не копирует. Наличие пакетов можно повторно проверить той же командой с `--dry-run`; историю транзакции pacman хранит в `/var/log/pacman.log`.
 
 Автоматического отката системного обновления в этой версии нет. Если планируется смена аудио- или сетевого стека, эти группы можно отложить до отдельной проверки на целевой машине.
+
+## Конфиги пакетов
+
+Дерево `configs/` повторяет пути внутри `$XDG_CONFIG_HOME` (обычно `~/.config`). Подключайте только файлы нужных групп. Например, для нового конфига Neovim из корня репозитория в Bash:
+
+```bash
+config_dir="${XDG_CONFIG_HOME:-$HOME/.config}"
+mkdir -p "$config_dir/nvim"
+ln -sT "$PWD/configs/nvim/init.lua" "$config_dir/nvim/init.lua"
+```
+
+Таким же способом можно подключить каждый файл ниже, создав его родительский каталог. Если файл уже существует, сравните настройки перед объединением. Для Waybar нужны оба файла. Установщик по-прежнему управляет пакетами; применение системных настроек выполняется отдельно.
+
+| Пакет | Файл относительно configs/ или отдельно указанный путь | Что настроено |
+| --- | --- | --- |
+| hyprland | `hypr/hyprland.lua` | Монитор, плитки, фокус, сочетания и правила окон |
+| kitty | `kitty/kitty.conf` | Fish, шрифт, цвета и отступы |
+| fish | `fish/functions/n.fish` | Автозагружаемая команда n для Neovim |
+| neovim | `nvim/init.lua` | Номера строк, подсветка строки, поиск и направление новых разделений |
+| ttf-dejavu | `fontconfig/conf.d/60-rice-monospace.conf` | Предпочтительный моноширинный шрифт через Fontconfig. Проверка: `fc-match monospace` |
+| xdg-desktop-portal-hyprland | `hypr/xdph.conf` | Запоминание разрешения на захват по умолчанию выключено |
+| xdg-desktop-portal-gtk | `xdg-desktop-portal/hyprland-portals.conf` | В сессии Hyprland портал выбора файлов обслуживает GTK, захват экрана — Hyprland |
+| hyprpolkitagent | `hyprpolkitagent/hyprpolkitagent.conf` | Подробности запроса авторизации и поле пароля |
+| hyprlock | `hypr/hyprlock.conf` | Тёмный фон и поле пароля на каждом мониторе |
+| hypridle | `hypr/hypridle.conf` | Блокировка после 10 минут бездействия и запрос блокировки перед сном |
+| waybar | `waybar/config.jsonc`, `waybar/style.css` | Рабочие пространства, переход кликом и часы |
+| rofi | `rofi/config.rasi` | Поиск приложений, компактный список, шрифт и цвета |
+| yazi | `yazi/yazi.toml` | Три колонки, предпросмотр, естественная сортировка, каталоги в начале |
+| pipewire-pulse | `pipewire/pipewire-pulse.conf.d/60-rice.conf` | Минимальный размер запроса аудиоданных для PulseAudio-совместимых клиентов |
+| wireplumber | `wireplumber/wireplumber.conf.d/60-rice.conf` | Восстановление профилей устройств и маршрутов аудио (WirePlumber 0.5+) |
+| networkmanager | `system/NetworkManager/conf.d/60-rice.conf` → `/etc/NetworkManager/conf.d/60-rice.conf` | Обычная детализация журнала, уровень INFO |
+| bluez | `system/bluetooth/main.conf.example` | Перенесите DiscoverableTimeout в секцию General существующего `/etc/bluetooth/main.conf`. Видимость после ручного включения ограничена тремя минутами |
+| bluez-utils | `examples/bluetoothctl/status.commands` | Для клиента bluetoothctl предусмотрен пакетный ввод: `bluetoothctl < examples/bluetoothctl/status.commands` показывает контроллеры и состояние |
+
+После подключения файлов откройте Kitty, Neovim и Yazi заново. Панель можно проверить командой `waybar`, лаунчер — через `Super+Space`. В сессии с работающим пользовательским systemd запустите агент командой `systemctl --user start hyprpolkitagent.service`, если в сессии ещё нет агента polkit. Сначала проверьте ручную блокировку и разблокировку через `Super+L`, затем запустите `hypridle`. Порталы и настройки аудио удобно проверять после следующего входа: открыть диалог выбора файла, начать показ экрана, сменить аудиовыход и проверить его после повторного входа. Для NetworkManager и BlueZ применяйте настройки при плановом перезапуске соответствующей службы.

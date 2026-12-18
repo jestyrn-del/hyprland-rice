@@ -1,0 +1,18 @@
+configuration {
+    modi: "drun";
+    show-icons: false;
+    font: "DejaVu Sans 12";
+}
+window {
+    width: 36%;
+    background-color: #1e1e2e;
+    border: 2px;
+    border-color: #89b4fa;
+    border-radius: 8px;
+}
+mainbox { padding: 12px; }
+listview { lines: 8; }
+element selected {
+    background-color: #45475a;
+    text-color: #ffffff;
+}
