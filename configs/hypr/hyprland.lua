@@ -1,15 +1,30 @@
 -- Personal Hyprland Rice · Hyprland 0.56.2
 hl.monitor({
     output = "",
-    mode = "preferred",
+    mode = "1920x1080@60",
     position = "auto",
-    scale = "auto",
+    scale = 1,
 })
 
 hl.config({
     general = {
         layout = "dwindle",
+        gaps_in = 4,
+        gaps_out = 8,
+        border_size = 2,
+        col = {
+            active_border = "rgba(89b4faff)",
+            inactive_border = "rgba(45475aff)",
+        },
         resize_on_border = true,
+    },
+    decoration = {
+        rounding = 8,
+        active_opacity = 1.0,
+        inactive_opacity = 1.0,
+    },
+    input = {
+        follow_mouse = 0,
     },
     dwindle = {
         preserve_split = true,
