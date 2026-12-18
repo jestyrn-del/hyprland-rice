@@ -55,13 +55,22 @@ start-hyprland -- -c "$PWD/configs/hypr/hyprland.lua"
 
 Для всех выходов запрошен режим 1920×1080 при 60 Гц и масштаб 1. Расположение экранов автоматическое. Правила рабочих пространств не привязаны к именам выходов. При двух экранах проверьте список выходов через `hyprctl monitors`, доступность окон после отключения одного экрана и результат повторного подключения.
 
-## Fish в Kitty
+Одиночная плитка на 1080p располагается по центру с полями 160 px по бокам и 72 px по вертикали. При открытии второй плитки возвращаются обычные отступы. Для проверки реального состояния полноэкранного режима используйте `hyprctl activewindow` и поле `fullscreen`. Ручное переключение — `Super+F`.
 
-`Super+Enter` запускает `kitty -o shell=fish`. Для запусков Kitty из меню приложений добавьте `shell fish` в пользовательский `kitty.conf` (обычно `~/.config/kitty/kitty.conf`). Системную оболочку входа менять не требуется.
+## Kitty и Fish
 
-## Neovim в текущем терминале
+Тема Kitty использует тёмный фон, голубой курсор, внутренний отступ и шрифт DejaVu Sans Mono. Новые терминалы запускают Fish. В Fish команда `n +42 "имя файла.txt"` открывает файл на указанной строке; `Super+N` запускает отдельное окно редактора.
 
-Для Bash или Zsh из корня репозитория выполните `source configs/shell/aliases.sh`. Команда `n` откроет редактор, а `n "имя файла.txt"` — указанный файл. Чтобы команда работала в новых окнах Kitty, добавьте строку `alias n='nvim'` в `~/.bashrc` или `~/.zshrc`. Для Fish добавьте `abbr --add n nvim` в `~/.config/fish/config.fish`. Горячая клавиша Hyprland запускает Kitty и Neovim напрямую.
+Для подключения из корня репозитория в Bash (при нестандартном XDG_CONFIG_HOME используется его значение):
+
+```bash
+config_dir="${XDG_CONFIG_HOME:-$HOME/.config}"
+mkdir -p "$config_dir/kitty" "$config_dir/fish/functions"
+ln -sT "$PWD/configs/kitty/kitty.conf" "$config_dir/kitty/kitty.conf"
+ln -sT "$PWD/configs/fish/functions/n.fish" "$config_dir/fish/functions/n.fish"
+```
+
+Если kitty.conf уже существует, добавьте в его конец строку `include /абсолютный/путь/к/репозиторию/configs/kitty/kitty.conf`. При совпадении имён команды создания ссылок сохраняют существующие файлы. Откройте новое окно Kitty для проверки. Для Bash и Zsh есть отдельный `configs/shell/aliases.sh`.
 
 ## Состав первой версии
 

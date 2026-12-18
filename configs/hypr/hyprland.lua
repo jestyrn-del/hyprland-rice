@@ -65,6 +65,18 @@ end
 hl.bind("SUPER + mouse:272", hl.dsp.window.drag(), { mouse = true })
 hl.bind("SUPER + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
+-- Одиночная плитка по центру; при появлении второй используются обычные отступы.
+hl.workspace_rule({
+    workspace = "w[tv1]",
+    gaps_out = { top = 72, right = 160, bottom = 72, left = 160 },
+})
+hl.window_rule({
+    name = "start-windowed",
+    match = { class = ".*" },
+    fullscreen = false,
+    maximize = false,
+})
+
 -- https://github.com/hyprwm/Hyprland/blob/v0.56.2/example/hyprland.lua
 hl.window_rule({
     -- Ignore maximize requests from all apps. You'll probably like this.
