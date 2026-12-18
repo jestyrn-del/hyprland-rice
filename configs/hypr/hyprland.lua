@@ -17,6 +17,7 @@ hl.config({
 })
 
 hl.bind("SUPER + Return", hl.dsp.exec_cmd("kitty"))
+hl.bind("SUPER + N", hl.dsp.exec_cmd("kitty nvim"))
 hl.bind("SUPER + space", hl.dsp.exec_cmd("rofi -show drun"))
 hl.bind("SUPER + L", hl.dsp.exec_cmd("hyprlock"))
 hl.bind("SUPER + J", hl.dsp.layout("togglesplit"))

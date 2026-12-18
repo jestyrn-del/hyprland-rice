@@ -37,6 +37,7 @@ start-hyprland -- -c "$PWD/configs/hypr/hyprland.lua"
 | Сочетание | Действие |
 | --- | --- |
 | `Super+Enter` | Открыть Kitty |
+| `Super+N` | Открыть Neovim в новом окне Kitty |
 | `Super+1…6` | Перейти на одно из шести постоянных рабочих пространств |
 | `Super+Shift+1…6` | Перенести активное окно и остаться на текущем пространстве |
 | `Super+←/→/↑/↓` | Перевести фокус на соседнее окно |
@@ -54,11 +55,15 @@ start-hyprland -- -c "$PWD/configs/hypr/hyprland.lua"
 
 Для мониторов запрошены предпочтительный видеорежим, автоматические размещение и масштаб. Правила рабочих пространств не привязаны к именам выходов. При двух экранах проверьте список выходов через `hyprctl monitors`, доступность окон после отключения одного экрана и результат повторного подключения.
 
+## Neovim в текущем терминале
+
+Для Bash или Zsh из корня репозитория выполните `source configs/shell/aliases.sh`. Команда `n` откроет редактор, а `n "имя файла.txt"` — указанный файл. Чтобы команда работала в новых окнах Kitty, добавьте строку `alias n='nvim'` в `~/.bashrc` или `~/.zshrc`. Для Fish используйте `abbr --add n nvim`. Горячая клавиша Hyprland запускает Kitty и Neovim напрямую.
+
 ## Состав первой версии
 
 | Группа | Прямые цели установки | Когда выбрать |
 | --- | --- | --- |
-| `base` | hyprland, kitty, ttf-dejavu, xdg-desktop-portal-hyprland, xdg-desktop-portal-gtk, hyprpolkitagent, hyprlock, hypridle | Базовая сессия с терминалом, кириллицей, порталами, агентом polkit и блокировкой |
+| `base` | hyprland, kitty, neovim, ttf-dejavu, xdg-desktop-portal-hyprland, xdg-desktop-portal-gtk, hyprpolkitagent, hyprlock, hypridle | Базовая сессия с терминалом, кириллицей, порталами, агентом polkit и блокировкой |
 | `desktop` | waybar, rofi, yazi | Попробовать верхнюю панель, лаунчер и файловый менеджер с колонками |
 | `audio` | pipewire-pulse, wireplumber | Выбран звук через PipeWire. При действующем PulseAudio или другом менеджере сессии проверьте предложенные замены |
 | `network` | networkmanager | Выбран NetworkManager. На системе с настроенной сетью сначала проверьте, какой сервис уже управляет устройствами |
