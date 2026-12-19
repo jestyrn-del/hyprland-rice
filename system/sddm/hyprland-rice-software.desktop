@@ -1,0 +1,5 @@
+[Desktop Entry]
+Name=Hyprland (VirtualBox, software)
+Type=Application
+DesktopNames=Hyprland
+Exec=/usr/local/bin/hyprland-rice-software
