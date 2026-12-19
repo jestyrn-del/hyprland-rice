@@ -38,7 +38,15 @@ hl.config({
     },
 })
 
-hl.bind("SUPER + Return", hl.dsp.exec_cmd("kitty -o shell=fish"))
+hl.window_rule({
+    name = "compact-terminal",
+    match = { class = "^rice-terminal$" },
+    float = true,
+    center = true,
+    size = "monitor_w*0.55 monitor_h*0.60",
+})
+hl.bind("SUPER + Return", hl.dsp.exec_cmd("kitty --class rice-terminal --start-as normal -o shell=fish"))
+hl.bind("SUPER + SHIFT + Return", hl.dsp.exec_cmd("kitty -o shell=fish"))
 hl.bind("SUPER + N", hl.dsp.exec_cmd("kitty nvim"))
 hl.bind("SUPER + space", hl.dsp.exec_cmd("rofi -show drun"))
 hl.bind("SUPER + L", hl.dsp.exec_cmd("hyprlock"))
