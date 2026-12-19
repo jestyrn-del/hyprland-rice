@@ -1,4 +1,6 @@
 -- Personal Hyprland Rice · Hyprland 0.56.2
+local canvas = os.getenv("RICE_LAYOUT") == "canvas"
+
 hl.monitor({
     output = "",
     mode = "1920x1080@60",
@@ -8,7 +10,7 @@ hl.monitor({
 
 hl.config({
     general = {
-        layout = "dwindle",
+        layout = canvas and "scrolling" or "dwindle",
         gaps_in = 4,
         gaps_out = 8,
         border_size = 2,
@@ -35,9 +37,25 @@ hl.bind("SUPER + Return", hl.dsp.exec_cmd("kitty -o shell=fish"))
 hl.bind("SUPER + N", hl.dsp.exec_cmd("kitty nvim"))
 hl.bind("SUPER + space", hl.dsp.exec_cmd("rofi -show drun"))
 hl.bind("SUPER + L", hl.dsp.exec_cmd("hyprlock"))
-hl.bind("SUPER + J", hl.dsp.layout("togglesplit"))
 hl.bind("SUPER + K", hl.dsp.window.close())
-hl.bind("SUPER + F", hl.dsp.window.fullscreen())
+if canvas then
+    hl.config({ scrolling = { column_width = 0.5, fullscreen_on_one_column = false } })
+    -- Hyprland fullscreen states: none, maximized, fullscreen.
+    for key, state in pairs({ C = 0, M = 1, F = 2 }) do
+        hl.bind("SUPER + " .. key, hl.dsp.window.fullscreen_state({
+            internal = state, client = state, action = "set", layout_aware = false,
+        }))
+    end
+    hl.bind("SUPER + E", hl.dsp.exec_cmd("kitty yazi"))
+    hl.bind("SUPER + B", hl.dsp.exec_cmd("firefox"))
+    hl.on("hyprland.start", function()
+        hl.exec_cmd('waybar -c "$RICE_ROOT/configs/waybar/canvas.jsonc" -s "$RICE_ROOT/configs/waybar/style.css"')
+        hl.exec_cmd('mako -c "$RICE_ROOT/configs/mako/config"')
+    end)
+else
+    hl.bind("SUPER + J", hl.dsp.layout("togglesplit"))
+    hl.bind("SUPER + F", hl.dsp.window.fullscreen())
+end
 hl.bind("SUPER + V", hl.dsp.window.float({ action = "toggle" }))
 hl.bind("SUPER + SHIFT + Escape", hl.dsp.exit())
 
@@ -54,22 +72,25 @@ for direction, step in pairs(resize_steps) do
         hl.dsp.window.resize({ x = step.x, y = step.y, relative = true }), { repeating = true })
 end
 
--- Пространства общие для сессии. Монитор можно выбрать позднее на своём стенде.
-for id = 1, 6 do
-    local key = tostring(id)
-    hl.workspace_rule({ workspace = key, persistent = true })
-    hl.bind("SUPER + " .. key, hl.dsp.focus({ workspace = id }))
-    hl.bind("SUPER + SHIFT + " .. key, hl.dsp.window.move({ workspace = id, follow = false }))
+if not canvas then
+    -- Пространства общие для сессии. Монитор можно выбрать позднее на своём стенде.
+    for id = 1, 6 do
+        local key = tostring(id)
+        hl.workspace_rule({ workspace = key, persistent = true })
+        hl.bind("SUPER + " .. key, hl.dsp.focus({ workspace = id }))
+        hl.bind("SUPER + SHIFT + " .. key, hl.dsp.window.move({ workspace = id, follow = false }))
+    end
+
+    -- Одиночная плитка по центру; при появлении второй используются обычные отступы.
+    hl.workspace_rule({
+        workspace = "w[tv1]",
+        gaps_out = { top = 72, right = 160, bottom = 72, left = 160 },
+    })
 end
 
 hl.bind("SUPER + mouse:272", hl.dsp.window.drag(), { mouse = true })
 hl.bind("SUPER + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
--- Одиночная плитка по центру; при появлении второй используются обычные отступы.
-hl.workspace_rule({
-    workspace = "w[tv1]",
-    gaps_out = { top = 72, right = 160, bottom = 72, left = 160 },
-})
 hl.window_rule({
     name = "start-windowed",
     match = { class = ".*" },

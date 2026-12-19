@@ -1,0 +1,8 @@
+{
+    "layer": "top",
+    "position": "top",
+    "modules-left": ["hyprland/window"],
+    "modules-right": ["clock"],
+    "hyprland/window": { "max-length": 60 },
+    "clock": { "format": "{:%H:%M}" }
+}

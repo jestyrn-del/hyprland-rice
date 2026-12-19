@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+RICE_ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+export RICE_ROOT
+export RICE_LAYOUT=canvas
+exec start-hyprland -- -c "$RICE_ROOT/configs/hypr/hyprland.lua"
