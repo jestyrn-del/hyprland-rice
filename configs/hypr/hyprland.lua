@@ -1,6 +1,11 @@
 -- Personal Hyprland Rice · Hyprland 0.56.2
 local canvas = os.getenv("RICE_LAYOUT") == "canvas"
 
+-- Guest Additions: запуск после создания Wayland-сессии.
+hl.on("hyprland.start", function()
+    hl.exec_cmd("test -r /dev/vboxuser && test -w /dev/vboxuser && test -x /usr/bin/VBoxClient && exec /usr/bin/VBoxClient --clipboard --session-type wayland")
+end)
+
 hl.monitor({
     output = "",
     mode = "1920x1080@60",
