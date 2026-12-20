@@ -1,2 +1,5 @@
 *.so
 *.so.tmp
+rice-canvas-content-test.so
+rice-canvas-content-test.so.tmp
+.camera-test

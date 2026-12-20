@@ -77,6 +77,10 @@ if canvas then
         end
         hl.bind("SUPER + minus", hl.dsp.layout("out"))
         hl.bind("SUPER + equal", hl.dsp.layout("in"))
+        hl.bind("SUPER + Page_Down", hl.dsp.layout("out"))
+        hl.bind("SUPER + Page_Up", hl.dsp.layout("in"))
+        hl.bind("SUPER + 0", hl.dsp.layout("reset"))
+        hl.bind("SUPER + SHIFT + 0", hl.dsp.layout("fit"))
     end
     -- Hyprland fullscreen states: none, maximized, fullscreen.
     for key, state in pairs({ C = 0, M = 1, F = 2 }) do

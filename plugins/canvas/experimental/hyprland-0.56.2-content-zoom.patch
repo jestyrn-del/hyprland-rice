@@ -1,0 +1,369 @@
+diff --git a/src/desktop/state/ViewHitTester.cpp b/src/desktop/state/ViewHitTester.cpp
+index 1b7ecdc..d7ada20 100644
+--- a/src/desktop/state/ViewHitTester.cpp
++++ b/src/desktop/state/ViewHitTester.cpp
+@@ -264,12 +264,15 @@ SP<CWLSurfaceResource> CViewHitTester::windowSurfaceAt(const Vector2D& pos, PHLW
+     const auto PPOPUP = window->m_popupHead->at(pos);
+ 
+     if (PPOPUP) {
+-        const auto OFF = PPOPUP->coordsRelativeToParent();
+-        surfaceLocal   = pos - window->position(Desktop::View::IGeometric::GEOMETRIC_GOAL) - OFF;
++        if (window->hasCanvasProjection())
++            surfaceLocal = (pos - PPOPUP->coordsGlobal()) / window->canvasScale();
++        else
++            surfaceLocal = pos - window->position(Desktop::View::IGeometric::GEOMETRIC_GOAL) - PPOPUP->coordsRelativeToParent();
+         return PPOPUP->wlSurface()->resource();
+     }
+ 
+-    auto [surf, local] = window->wlSurface()->resource()->at(pos - window->position(Desktop::View::IGeometric::GEOMETRIC_GOAL), true);
++    const auto origin = window->position(window->hasCanvasProjection() ? Desktop::View::IGeometric::GEOMETRIC_CURRENT : Desktop::View::IGeometric::GEOMETRIC_GOAL);
++    auto [surf, local] = window->wlSurface()->resource()->at((pos - origin) / window->canvasScale(), true);
+     if (surf) {
+         surfaceLocal = local;
+         return surf;
+diff --git a/src/desktop/view/Popup.cpp b/src/desktop/view/Popup.cpp
+index e21ce7b..e9a9d8f 100644
+--- a/src/desktop/view/Popup.cpp
++++ b/src/desktop/view/Popup.cpp
+@@ -108,7 +108,7 @@ Vector2D CPopup::position(eGeometricValueType) const {
+ }
+ 
+ Vector2D CPopup::size(eGeometricValueType) const {
+-    return size();
++    return size() * canvasScale();
+ }
+ 
+ CBox CPopup::geometricBox(eGeometricValueType t) const {
+@@ -124,7 +124,7 @@ void CPopup::initAllSignals() {
+     Animation::mgr()->createAnimation(0.f, m_alpha.get(POPUP_ALPHA_FADE), Config::animationTree()->getAnimationPropertyConfig("fadePopupsIn"), AVARDAMAGE_NONE);
+     m_alpha.get(POPUP_ALPHA_FADE)->setUpdateCallback([this](auto) {
+         //
+-        g_pHyprRenderer->damageBox(CBox{coordsGlobal(), size()});
++        g_pHyprRenderer->damageBox(CBox{coordsGlobal(), size() * canvasScale()});
+     });
+     m_alpha.get(POPUP_ALPHA_FADE)
+         ->setCallbackOnEnd(
+@@ -133,7 +133,7 @@ void CPopup::initAllSignals() {
+                     g_pEventLoopManager->doLater([p = m_self] {
+                         if (!p)
+                             return;
+-                        g_pHyprRenderer->damageBox(CBox{p->coordsGlobal(), p->size()});
++                        g_pHyprRenderer->damageBox(CBox{p->coordsGlobal(), p->size() * p->canvasScale()});
+                         p->fullyDestroy();
+                     });
+                 }
+@@ -292,7 +292,7 @@ void CPopup::onUnmap() {
+             if (!p->m_resource)
+                 return;
+ 
+-            auto box = CBox{p->coordsGlobal(), p->size()};
++            auto box = CBox{p->coordsGlobal(), p->size() * p->canvasScale()};
+             g_pHyprRenderer->damageBox(box);
+         },
+         nullptr);
+@@ -336,11 +336,11 @@ void CPopup::onCommit(bool ignoreSiblings) {
+     const auto COORDSLOCAL = coordsRelativeToParent();
+ 
+     if (m_lastSize != m_resource->m_surface->m_surface->m_current.size || m_requestedReposition || m_lastPos != COORDSLOCAL) {
+-        CBox box = {localToGlobal(m_lastPos), m_lastSize};
++        CBox box = {localToGlobal(m_lastPos), m_lastSize * canvasScale()};
+         box.expand(4);
+         g_pHyprRenderer->damageBox(box);
+         m_lastSize = m_resource->m_surface->m_surface->m_current.size;
+-        box        = {COORDS, m_lastSize};
++        box        = {COORDS, m_lastSize * canvasScale()};
+         g_pHyprRenderer->damageBox(box);
+ 
+         m_lastPos = COORDSLOCAL;
+@@ -351,7 +351,7 @@ void CPopup::onCommit(bool ignoreSiblings) {
+     if (!ignoreSiblings && m_subsurfaceHead)
+         m_subsurfaceHead->recheckDamageForSubsurfaces();
+ 
+-    g_pHyprRenderer->damageSurface(m_wlSurface->resource(), COORDS.x, COORDS.y);
++    g_pHyprRenderer->damageSurface(m_wlSurface->resource(), COORDS.x, COORDS.y, canvasScale());
+ 
+     m_requestedReposition = false;
+ 
+@@ -419,8 +419,12 @@ Vector2D CPopup::coordsGlobal() const {
+     return localToGlobal(coordsRelativeToParent());
+ }
+ 
++double CPopup::canvasScale() const {
++    return m_windowOwner ? m_windowOwner->canvasScale() : 1.0;
++}
++
+ Vector2D CPopup::localToGlobal(const Vector2D& rel) const {
+-    return t1ParentCoords() + rel;
++    return t1ParentCoords() + rel * canvasScale();
+ }
+ 
+ Vector2D CPopup::t1ParentCoords() const {
+@@ -666,13 +670,13 @@ SP<CPopup> CPopup::at(const Vector2D& globalCoords, bool allowsInput) {
+             if (size == Vector2D{})
+                 size = p->size();
+ 
+-            const auto BOX = CBox{p->coordsGlobal() + offset, size};
++            const auto BOX = CBox{p->coordsGlobal() + offset * p->canvasScale(), size * p->canvasScale()};
+             if (BOX.containsPoint(globalCoords)) {
+                 popups.clear();
+                 return p;
+             }
+         } else {
+-            const auto REGION = p->wlSurface()->resource()->m_current.effectiveInputRegion().translate(p->coordsGlobal());
++            const auto REGION = p->wlSurface()->resource()->m_current.effectiveInputRegion().scale(p->canvasScale()).translate(p->coordsGlobal());
+             if (REGION.containsPoint(globalCoords)) {
+                 popups.clear();
+                 return p;
+diff --git a/src/desktop/view/Popup.hpp b/src/desktop/view/Popup.hpp
+index 747aa9b..aab6042 100644
+--- a/src/desktop/view/Popup.hpp
++++ b/src/desktop/view/Popup.hpp
+@@ -51,6 +51,7 @@ namespace Desktop::View {
+         PHLLS                                               layerOwner() const;
+         Vector2D                                            coordsRelativeToParent() const;
+         Vector2D                                            coordsGlobal() const;
++        double                                              canvasScale() const;
+         PHLMONITOR                                          getMonitor() const;
+ 
+         Vector2D                                            size() const;
+diff --git a/src/desktop/view/Subsurface.cpp b/src/desktop/view/Subsurface.cpp
+index c203f04..990ab6a 100644
+--- a/src/desktop/view/Subsurface.cpp
++++ b/src/desktop/view/Subsurface.cpp
+@@ -109,9 +109,9 @@ Vector2D CSubsurface::position(eGeometricValueType) const {
+ 
+ Vector2D CSubsurface::size(eGeometricValueType) const {
+     if (m_wlSurface && m_wlSurface->resource())
+-        return m_wlSurface->resource()->m_current.size;
++        return m_wlSurface->resource()->m_current.size * canvasScale();
+ 
+-    return m_lastSize;
++    return m_lastSize * canvasScale();
+ }
+ 
+ CBox CSubsurface::geometricBox(eGeometricValueType t) const {
+@@ -192,7 +192,7 @@ void CSubsurface::onCommit() {
+ 
+     const auto COORDS = coordsGlobal();
+ 
+-    g_pHyprRenderer->damageSurface(m_wlSurface->resource(), COORDS.x, COORDS.y);
++    g_pHyprRenderer->damageSurface(m_wlSurface->resource(), COORDS.x, COORDS.y, canvasScale());
+ 
+     if (m_popupParent && !m_popupParent->inert() && m_popupParent->wlSurface())
+         m_popupParent->recheckTree();
+@@ -285,8 +285,14 @@ Vector2D CSubsurface::coordsRelativeToParent() const {
+     return m_subsurface->posRelativeToParent();
+ }
+ 
++double CSubsurface::canvasScale() const {
++    if (m_windowParent)
++        return m_windowParent->canvasScale();
++    return m_popupParent ? m_popupParent->canvasScale() : 1.0;
++}
++
+ Vector2D CSubsurface::coordsGlobal() const {
+-    Vector2D coords = coordsRelativeToParent();
++    Vector2D coords = coordsRelativeToParent() * canvasScale();
+ 
+     if (!m_windowParent.expired())
+         coords += m_windowParent->position(Desktop::View::IGeometric::GEOMETRIC_CURRENT);
+diff --git a/src/desktop/view/Subsurface.hpp b/src/desktop/view/Subsurface.hpp
+index c404de0..41ad459 100644
+--- a/src/desktop/view/Subsurface.hpp
++++ b/src/desktop/view/Subsurface.hpp
+@@ -35,6 +35,7 @@ namespace Desktop::View {
+ 
+         Vector2D                       coordsRelativeToParent() const;
+         Vector2D                       coordsGlobal() const;
++        double                         canvasScale() const;
+ 
+         Vector2D                       size();
+ 
+diff --git a/src/desktop/view/Window.cpp b/src/desktop/view/Window.cpp
+index 8836f73..fdbc698 100644
+--- a/src/desktop/view/Window.cpp
++++ b/src/desktop/view/Window.cpp
+@@ -213,7 +213,33 @@ SP<CWindow> CWindow::fromView(SP<IView> v) {
+     return dynamicPointerCast<CWindow>(v);
+ }
+ 
++namespace {
++struct SCanvasProjection {
++    double scale;
++    Vector2D clientExtent;
++};
++
++std::unordered_map<const CWindow*, SCanvasProjection>& canvasProjections() {
++    // All operations are on the compositor thread. Keep the table alive
++    // through compositor shutdown, when desktop views can still be destroyed.
++    static auto* const projections = new std::unordered_map<const CWindow*, SCanvasProjection>;
++    return *projections;
++}
++}
++
++// This optional bridge does not change window or layout-target ABI layouts.
++// A prototype plugin cannot load into a compositor without this exact symbol.
++extern "C" __attribute__((visibility("default"))) void rice_canvas_projection_v1(CWindow* window, double scale, double w, double h) {
++    if (!window)
++        return;
++    if (scale > 0 && w > 0 && h > 0)
++        canvasProjections().insert_or_assign(window, SCanvasProjection{scale, {w, h}});
++    else
++        canvasProjections().erase(window);
++}
++
+ CWindow::~CWindow() {
++    canvasProjections().erase(this);
+     if (Desktop::focusState()->window() == m_self) {
+         Desktop::focusState()->surface().reset();
+         Desktop::focusState()->window().reset();
+@@ -1682,7 +1708,22 @@ bool CWindow::isModal() {
+     return (m_xwaylandSurface && m_xwaylandSurface->m_modal);
+ }
+ 
++bool CWindow::hasCanvasProjection() const {
++    // The initial projection supports native XDG tiled windows only.
++    return !m_isX11 && !m_isFloating && !m_group && canvasProjections().contains(this) &&
++        !Fullscreen::controller()->isFullscreen(m_self.lock());
++}
++
++double CWindow::canvasScale() const {
++    return hasCanvasProjection() ? canvasProjections().at(this).scale : 1.0;
++}
++
+ Vector2D CWindow::realToReportSize() {
++    if (hasCanvasProjection()) {
++        const auto reserved = getFullWindowReservedArea();
++        return (canvasProjections().at(this).clientExtent - reserved.topLeft - reserved.bottomRight)
++            .clamp(Vector2D{1, 1}, Math::VECTOR2D_MAX).round();
++    }
+     if (!m_isX11)
+         return m_realSize->goal().clamp(Vector2D{0, 0}, Math::VECTOR2D_MAX);
+ 
+@@ -2752,7 +2793,7 @@ void CWindow::commitWindow() {
+ 
+     const auto PMONITOR = m_monitor.lock();
+ 
+-    g_pHyprRenderer->damageSurface(wlSurface()->resource(), m_realPosition->goal().x, m_realPosition->goal().y, m_isX11 ? 1.0 / m_X11SurfaceScaledBy : 1.0);
++    g_pHyprRenderer->damageSurface(wlSurface()->resource(), m_realPosition->goal().x, m_realPosition->goal().y, m_isX11 ? 1.0 / m_X11SurfaceScaledBy : canvasScale());
+ 
+     if (!m_isX11) {
+         m_subsurfaceHead->recheckDamageForSubsurfaces();
+diff --git a/src/desktop/view/Window.hpp b/src/desktop/view/Window.hpp
+index 94681cc..fe8c76a 100644
+--- a/src/desktop/view/Window.hpp
++++ b/src/desktop/view/Window.hpp
+@@ -405,6 +405,8 @@ namespace Desktop::View {
+         bool                              isX11OverrideRedirect();
+         bool                              isModal();
+         Vector2D                          realToReportSize();
++        double                            canvasScale() const;
++        bool                              hasCanvasProjection() const;
+         Vector2D                          realToReportPosition();
+         Vector2D                          xwaylandSizeToReal(Vector2D size);
+         Vector2D                          xwaylandPositionToReal(Vector2D size);
+diff --git a/src/managers/input/InputManager.cpp b/src/managers/input/InputManager.cpp
+index 187dbe8..b3dc31c 100644
+--- a/src/managers/input/InputManager.cpp
++++ b/src/managers/input/InputManager.cpp
+@@ -632,6 +632,16 @@ void CInputManager::mouseMoveUnified(uint32_t time, bool refocus, bool mouse, st
+ 
+     if (pFoundWindow && pFoundWindow->m_isX11) // for x11 force scale zero
+         surfaceLocal = surfaceLocal * pFoundWindow->m_X11SurfaceScaledBy;
++    else if (surfacePos != Vector2D(-1337, -1337)) {
++        const auto surface = Desktop::View::CWLSurface::fromResource(foundSurface);
++        const auto view = surface ? surface->view() : nullptr;
++        if (const auto popup = Desktop::View::CPopup::fromView(view))
++            surfaceLocal = surfaceLocal / popup->canvasScale();
++        else if (const auto sub = Desktop::View::CSubsurface::fromView(view))
++            surfaceLocal = surfaceLocal / sub->canvasScale();
++        else if (pFoundWindow)
++            surfaceLocal = surfaceLocal / pFoundWindow->canvasScale();
++    }
+ 
+     bool allowKeyboardRefocus = true;
+ 
+diff --git a/src/render/ElementRenderer.cpp b/src/render/ElementRenderer.cpp
+index 50b5a79..c313260 100644
+--- a/src/render/ElementRenderer.cpp
++++ b/src/render/ElementRenderer.cpp
+@@ -266,7 +266,10 @@ void IElementRenderer::drawSurface(WP<CSurfacePassElement> element, const CRegio
+         (!m_data.pWindow || (!m_data.pWindow->sizeAnimation()->isBeingAnimated() && !INTERACTIVERESIZEINPROGRESS)) /* not window or not animated/resizing */ &&
+         (!m_data.pLS || (!m_data.pLS->sizeAnimation()->isBeingAnimated())); /* not LS or not animated */
+ 
+-    calculateUVForSurface(m_data.pWindow, m_data.surface, m_data.pMonitor->m_self.lock(), m_data.mainSurface, windowBox.size(), PROJSIZEUNSCALED, MISALIGNEDFSV1);
++    const double canvasScale = m_data.pWindow ? m_data.pWindow->canvasScale() : 1.0;
++    // UV crop/edge expansion use client pixels, not projected screen pixels.
++    calculateUVForSurface(m_data.pWindow, m_data.surface, m_data.pMonitor->m_self.lock(), m_data.mainSurface, windowBox.size() / canvasScale,
++                          PROJSIZEUNSCALED / canvasScale, MISALIGNEDFSV1 && canvasScale == 1.0);
+ 
+     auto cancelRender = false;
+     auto clipRegion   = element->visibleRegion(cancelRender);
+diff --git a/src/render/Renderer.cpp b/src/render/Renderer.cpp
+index 249f084..6c1e6bd 100644
+--- a/src/render/Renderer.cpp
++++ b/src/render/Renderer.cpp
+@@ -697,7 +697,7 @@ void IHyprRenderer::renderWindow(PHLWINDOW pWindow, PHLMONITOR pMonitor, const T
+                 if (s->m_current.size.x < 1 || s->m_current.size.y < 1)
+                     return;
+ 
+-                renderdata.localPos    = offset;
++                renderdata.localPos    = offset * renderdata.pWindow->canvasScale();
+                 renderdata.texture     = s->m_current.texture;
+                 renderdata.surface     = s;
+                 renderdata.mainSurface = s == pWindow->wlSurface()->resource();
+@@ -755,7 +755,7 @@ void IHyprRenderer::renderWindow(PHLWINDOW pWindow, PHLMONITOR pMonitor, const T
+         if (!pWindow->m_isX11) {
+             CBox geom = pWindow->m_xdgSurface->m_current.geometry;
+ 
+-            renderdata.pos -= geom.pos();
++            renderdata.pos -= geom.pos() * pWindow->canvasScale();
+             renderdata.dontRound       = true; // don't round popups
+             renderdata.pMonitor        = pMonitor;
+             renderdata.squishOversized = false; // don't squish popups
+@@ -782,7 +782,7 @@ void IHyprRenderer::renderWindow(PHLWINDOW pWindow, PHLMONITOR pMonitor, const T
+ 
+                     const auto     pos    = popup->coordsRelativeToParent();
+                     const Vector2D oldPos = renderdata.pos;
+-                    renderdata.pos += pos;
++                    renderdata.pos += pos * renderdata.pWindow->canvasScale();
+                     renderdata.fadeAlpha = popup->alpha()[POPUP_ALPHA_FADE]->value();
+ 
+                     popup->wlSurface()->resource()->breadthfirst(
+@@ -793,7 +793,7 @@ void IHyprRenderer::renderWindow(PHLWINDOW pWindow, PHLMONITOR pMonitor, const T
+                             if (s->m_current.size.x < 1 || s->m_current.size.y < 1)
+                                 return;
+ 
+-                            renderdata.localPos    = offset;
++                            renderdata.localPos    = offset * renderdata.pWindow->canvasScale();
+                             renderdata.texture     = s->m_current.texture;
+                             renderdata.surface     = s;
+                             renderdata.mainSurface = false;
+diff --git a/src/render/pass/SurfacePassElement.cpp b/src/render/pass/SurfacePassElement.cpp
+index 6b1d507..45e4a3f 100644
+--- a/src/render/pass/SurfacePassElement.cpp
++++ b/src/render/pass/SurfacePassElement.cpp
+@@ -40,7 +40,7 @@ CBox CSurfacePassElement::getTexBox() {
+             const auto REPORTED = PWINDOW->getReportedSize();
+ 
+             if (!INTERACTIVERESIZEINPROGRESS) {
+-                windowBox.translate(CORRECT);
++                windowBox.translate(CORRECT * PWINDOW->canvasScale());
+ 
+                 const auto REALSIZE = PWINDOW->size(Desktop::View::IGeometric::GEOMETRIC_CURRENT);
+                 windowBox.width     = SIZE.x * (REALSIZE.x / REPORTED.x);
+@@ -52,11 +52,12 @@ CBox CSurfacePassElement::getTexBox() {
+         }
+     } else { //  here we clamp to 2, these might be some tiny specks
+ 
+-        const auto SURFSIZE = m_data.surface->m_current.size;
++        const double scale = m_data.pWindow ? m_data.pWindow->canvasScale() : 1.0;
++        const auto SURFSIZE = m_data.surface->m_current.size * scale;
+ 
+         windowBox = {sc<int>(outputX) + m_data.pos.x + m_data.localPos.x, sc<int>(outputY) + m_data.pos.y + m_data.localPos.y, std::max(sc<float>(SURFSIZE.x), 2.F),
+                      std::max(sc<float>(SURFSIZE.y), 2.F)};
+-        if (m_data.pWindow && m_data.pWindow->sizeAnimation()->isBeingAnimated() && m_data.surface && !m_data.mainSurface && m_data.squishOversized /* subsurface */) {
++        if (m_data.pWindow && !m_data.pWindow->hasCanvasProjection() && m_data.pWindow->sizeAnimation()->isBeingAnimated() && m_data.surface && !m_data.mainSurface && m_data.squishOversized /* subsurface */) {
+             // adjust subsurfaces to the window
+             const auto REPORTED = m_data.pWindow->getReportedSize();
+             if (REPORTED.x != 0 && REPORTED.y != 0) {

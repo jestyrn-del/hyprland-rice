@@ -1,4 +1,8 @@
+#include "camera.hpp"
+
 #include <hyprland/src/plugins/PluginAPI.hpp>
+#include <hyprland/src/desktop/state/FocusState.hpp>
+#include <hyprland/src/desktop/view/Window.hpp>
 #include <hyprland/src/layout/algorithm/Algorithm.hpp>
 #include <hyprland/src/layout/algorithm/TiledAlgorithm.hpp>
 #include <hyprland/src/layout/target/Target.hpp>
@@ -12,10 +16,14 @@
 
 using namespace Layout;
 
+#ifdef RICE_CANVAS_CONTENT_ZOOM
+extern "C" void rice_canvas_projection_v1(Desktop::View::CWindow* window, double scale, double w, double h);
+#endif
+
 namespace {
 // Coordinates are fractions of the usable monitor. The board is two monitors
 // wide and two monitors high regardless of panel height or output resolution.
-constexpr double EDGE = 2.0;
+constexpr double EDGE = Rice::Camera::board;
 struct Tile {
     WP<ITarget> target;
     double x, y, w, h;
@@ -23,7 +31,8 @@ struct Tile {
 
 class Canvas final : public ITiledAlgorithm {
     std::vector<Tile> tiles;
-    double x = 0, y = 0, zoom = 1;
+    Rice::Camera camera;
+    bool instantCameraUpdate = false;
 
     bool fits(const Tile& candidate) const {
         if (candidate.x < 0 || candidate.y < 0 ||
@@ -39,22 +48,44 @@ class Canvas final : public ITiledAlgorithm {
         return true;
     }
 
-    void boundCamera() {
-        x = std::clamp(x, 0.0, EDGE - 1 / zoom);
-        y = std::clamp(y, 0.0, EDGE - 1 / zoom);
+    void reveal(const Tile& t) {
+        camera.reveal({t.x, t.y}, {t.w, t.h});
     }
 
-    void reveal(const Tile& t) {
-        x = std::clamp(x, t.x + std::min(t.w, 1 / zoom) - 1 / zoom, t.x);
-        y = std::clamp(y, t.y + std::min(t.h, 1 / zoom) - 1 / zoom, t.y);
-        boundCamera();
+    Rice::Point zoomAnchor() const {
+        auto focus = Desktop::focusState()->window();
+        if (focus) {
+            for (const auto& t : tiles) {
+                if (auto target = t.target.lock(); target && target->window() == focus) {
+                    const auto center = camera.project({t.x + t.w / 2, t.y + t.h / 2});
+                    if (center.x >= 0 && center.x <= 1 && center.y >= 0 && center.y <= 1)
+                        return center;
+                    break;
+                }
+            }
+        }
+        return {0.5, 0.5};
     }
 
     auto find(SP<ITarget> target) {
         return std::ranges::find_if(tiles, [&](const Tile& t) { return t.target == target; });
     }
 
+#ifdef RICE_CANVAS_CONTENT_ZOOM
+    static void clearProjection(const WP<ITarget>& target) {
+        if (auto t = target.lock(); t && t->window())
+            rice_canvas_projection_v1(t->window().get(), 0, 0, 0);
+    }
+#endif
+
   public:
+#ifdef RICE_CANVAS_CONTENT_ZOOM
+    ~Canvas() override {
+        for (const auto& t : tiles)
+            clearProjection(t.target);
+    }
+#endif
+
     void newTarget(SP<ITarget> target) override {
         if (find(target) != tiles.end())
             return;
@@ -86,6 +117,9 @@ class Canvas final : public ITiledAlgorithm {
 
     void movedTarget(SP<ITarget> target, std::optional<Vector2D>) override { newTarget(target); }
     void removeTarget(SP<ITarget> target) override {
+#ifdef RICE_CANVAS_CONTENT_ZOOM
+        clearProjection(target);
+#endif
         std::erase_if(tiles, [&](const Tile& t) { return t.target == target; });
     }
     SP<ITarget> getNextCandidate(SP<ITarget> old) override {
@@ -106,8 +140,8 @@ class Canvas final : public ITiledAlgorithm {
         const auto area = target->space()->workArea();
         if (area.w <= 0 || area.h <= 0) return;
         auto next = *it;
-        next.w = std::clamp(next.w + delta.x / (area.w * zoom), 0.125, EDGE);
-        next.h = std::clamp(next.h + delta.y / (area.h * zoom), 0.125, EDGE);
+        next.w = std::clamp(next.w + delta.x / (area.w * camera.zoom()), 0.125, EDGE);
+        next.h = std::clamp(next.h + delta.y / (area.h * camera.zoom()), 0.125, EDGE);
         if (fits(next)) *it = next;
         recalculate();
     }
@@ -132,18 +166,18 @@ class Canvas final : public ITiledAlgorithm {
     Config::ErrorResult layoutMsg(const std::string_view& msg) override {
         if (!m_parent || !m_parent->space() || Fullscreen::controller()->hasFullscreen(m_parent->space()->workspace(), true))
             return {};
-        double old = zoom;
-        if (msg == "left") x -= 0.125 / zoom;
-        else if (msg == "right") x += 0.125 / zoom;
-        else if (msg == "up") y -= 0.125 / zoom;
-        else if (msg == "down") y += 0.125 / zoom;
-        else if (msg == "in") zoom = std::min(2.0, zoom * 1.25);
-        else if (msg == "out") zoom = std::max(0.5, zoom / 1.25);
+        if (msg == "left") camera.pan({-0.125, 0});
+        else if (msg == "right") camera.pan({0.125, 0});
+        else if (msg == "up") camera.pan({0, -0.125});
+        else if (msg == "down") camera.pan({0, 0.125});
+        else if (msg == "in") camera.zoomTo(camera.zoom() * Rice::Camera::step, zoomAnchor());
+        else if (msg == "out") camera.zoomTo(camera.zoom() / Rice::Camera::step, zoomAnchor());
+        else if (msg == "fit") camera.fit();
+        else if (msg == "reset") camera.reset();
         else return std::unexpected(Config::SConfigError{"Unknown canvas command"});
-        x += 0.5 / old - 0.5 / zoom;
-        y += 0.5 / old - 0.5 / zoom;
-        boundCamera();
+        instantCameraUpdate = true;
         recalculate();
+        instantCameraUpdate = false;
         return {};
     }
 
@@ -159,9 +193,30 @@ class Canvas final : public ITiledAlgorithm {
         // Configuring an unmapped target can synchronously remove it.
         const auto snapshot = tiles;
         for (const auto& t : snapshot) {
-            if (auto p = t.target.lock())
-                p->setPositionGlobal(CBox{area.x + (t.x-x)*area.w*zoom, area.y + (t.y-y)*area.h*zoom,
-                                          t.w*area.w*zoom, t.h*area.h*zoom});
+            if (auto p = t.target.lock()) {
+                const auto position = camera.project({t.x, t.y});
+                const double scale = camera.zoom();
+                const CBox projected{area.x + position.x * area.w, area.y + position.y * area.h,
+                                     t.w * area.w * scale, t.h * area.h * scale};
+#ifdef RICE_CANVAS_CONTENT_ZOOM
+                if (auto window = p->window(); p->type() == TARGET_TYPE_WINDOW && window && !window->m_isX11) {
+                    // Inset each tile by four logical pixels. Both the inset and
+                    // the content project through the same camera transform.
+                    constexpr double inset = 4;
+                    const CBox visible{projected.x + inset * scale, projected.y + inset * scale,
+                                       projected.w - 2 * inset * scale, projected.h - 2 * inset * scale};
+                    if (visible.w > 0 && visible.h > 0) {
+                        rice_canvas_projection_v1(window.get(), scale, t.w * area.w - 2 * inset, t.h * area.h - 2 * inset);
+                        p->setPositionGlobal(STargetBox{.logicalBox = projected, .visualBox = visible});
+                        if (instantCameraUpdate && window->m_isMapped)
+                            p->warpPositionSize();
+                        continue;
+                    }
+                }
+                clearProjection(t.target);
+#endif
+                p->setPositionGlobal(projected);
+            }
         }
     }
 };
