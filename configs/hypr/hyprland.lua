@@ -10,7 +10,15 @@ hl.on("hyprland.start", function()
 end)
 
 hl.on("hyprland.start", function()
-    hl.exec_cmd("command -v cliphist >/dev/null && exec wl-paste --type text --watch cliphist store")
+    -- Keep the host bridge as the sole automatic reader on VirtualBox by default.
+    hl.exec_cmd([[
+        case ${RICE_CLIPBOARD_HISTORY:-auto} in
+            0) exit 0 ;;
+            1) ;;
+            *) if test -c /dev/vboxuser && test -x /usr/bin/VBoxClient; then exit 0; fi ;;
+        esac
+        command -v cliphist >/dev/null && exec wl-paste --type text --watch cliphist store
+    ]])
 end)
 
 hl.monitor({
