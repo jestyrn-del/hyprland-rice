@@ -1,0 +1,199 @@
+use crate::{profile::*, Desktop, Result};
+use std::collections::HashSet;
+use std::fmt::Write;
+
+pub fn validate() -> Result<()> {
+    for color in [ACCENT, INACTIVE] {
+        if color.len() != 6 || !color.bytes().all(|c| c.is_ascii_hexdigit()) {
+            return Err(format!("Ожидается цвет RRGGBB, получено {color}").into());
+        }
+    }
+    if !matches!(BAR_POSITION, "top" | "bottom" | "left" | "right")
+        || !SCALE.is_finite()
+        || SCALE <= 0.0
+        || [MONITOR.0, MONITOR.1, MONITOR.2].contains(&0)
+    {
+        return Err("Проверьте положение панели и параметры экрана".into());
+    }
+    let mut keys = HashSet::from(
+        ["k", "o", "c", "m", "f", "space", "shift+v", "shift+escape"].map(str::to_string),
+    );
+    for direction in ["left", "right", "up", "down"] {
+        for prefix in ["", "ctrl+", "shift+"] {
+            keys.insert(format!("{prefix}{direction}"));
+        }
+    }
+    for &(key, cmd) in LAUNCH {
+        if !key.split('+').all(|part| {
+            !part.is_empty() && part.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_')
+        }) || cmd.is_empty()
+            || cmd[0].is_empty()
+            || !keys.insert(key.to_ascii_lowercase())
+        {
+            return Err(format!("Ошибка сочетания Super+{key}").into());
+        }
+    }
+    Ok(())
+}
+
+pub fn render(desktop: Desktop) -> String {
+    let (width, height, hz) = MONITOR;
+    let mode = format!("{width}x{height}@{hz}");
+    match desktop {
+        Desktop::Hyprland => hyprland(&mode),
+        Desktop::Niri => niri(&mode),
+    }
+}
+
+fn hyprland(mode: &str) -> String {
+    let inner = GAP / 2;
+    let mut out = format!(
+        r#"hl.monitor({{ output = "", mode = "{mode}", position = "auto", scale = {SCALE} }})
+hl.config({{
+    general = {{
+        layout = "scrolling", gaps_in = {inner}, gaps_out = {GAP},
+        border_size = {BORDER}, resize_on_border = true,
+        col = {{ active_border = "rgba({ACCENT}ff)", inactive_border = "rgba({INACTIVE}ff)" }},
+    }},
+    input = {{ follow_mouse = 0, kb_layout = "{KEYMAP}", kb_options = "grp:win_space_toggle" }},
+    decoration = {{ rounding = {RADIUS} }},
+    scrolling = {{ column_width = 0.5, fullscreen_on_one_column = false }},
+}})
+hl.window_rule({{ name = "compact-terminal", match = {{ class = "^rice-terminal$" }},
+    float = true, center = true, size = "monitor_w*0.55 monitor_h*0.60" }})
+hl.window_rule({{ name = "suppress-maximize", match = {{ class = ".*" }}, suppress_event = "maximize" }})
+hl.on("hyprland.start", function() hl.exec_cmd("rice shell") end)
+"#
+    );
+    for &(key, _) in LAUNCH {
+        // Hyprland's Lua parser requires uppercase modifiers, XKB key names keep their case.
+        let chord = match key.rsplit_once('+') {
+            Some((mods, symbol)) => format!(
+                "{} + {symbol}",
+                mods.to_ascii_uppercase().replace('+', " + ")
+            ),
+            None => key.to_owned(),
+        };
+        writeln!(
+            out,
+            r#"hl.bind("SUPER + {chord}", hl.dsp.exec_cmd("rice launch {key}"))"#
+        )
+        .unwrap();
+    }
+    for (key, state) in [("C", 0), ("M", 1), ("F", 2)] {
+        writeln!(
+            out,
+            r#"hl.bind("SUPER + {key}", hl.dsp.window.fullscreen_state({{
+    internal = {state}, client = {state}, action = "set", layout_aware = false }}))"#
+        )
+        .unwrap();
+    }
+    for (direction, x, y) in [
+        ("left", -30, 0),
+        ("right", 30, 0),
+        ("up", 0, -30),
+        ("down", 0, 30),
+    ] {
+        writeln!(out, r#"hl.bind("SUPER + {direction}", hl.dsp.focus({{ direction = "{direction}" }}))
+hl.bind("SUPER + SHIFT + {direction}", hl.dsp.window.move({{ direction = "{direction}" }}))
+hl.bind("SUPER + CTRL + {direction}", hl.dsp.window.resize({{ x = {x}, y = {y}, relative = true }}), {{ repeating = true }})"#).unwrap();
+    }
+    out.push_str(
+        r#"hl.bind("SUPER + K", hl.dsp.window.close())
+hl.bind("SUPER + SHIFT + V", hl.dsp.window.float({ action = "toggle" }))
+hl.bind("SUPER + SHIFT + Escape", hl.dsp.exit())
+hl.bind("SUPER + mouse:272", hl.dsp.window.drag(), { mouse = true })
+hl.bind("SUPER + mouse:273", hl.dsp.window.resize(), { mouse = true })
+"#,
+    );
+    out
+}
+
+fn niri(mode: &str) -> String {
+    let mut out = format!(
+        r##"output "{NIRI_OUTPUT}" {{
+    mode "{mode}"
+    scale {SCALE}
+}}
+input {{
+    keyboard {{
+        xkb {{
+            layout "{KEYMAP}"
+            options "grp:win_space_toggle"
+        }}
+    }}
+}}
+layout {{
+    gaps {GAP}
+    default-column-width {{ proportion 0.5; }}
+    focus-ring {{ off; }}
+    border {{
+        width {BORDER}
+        active-color "#{ACCENT}"
+        inactive-color "#{INACTIVE}"
+    }}
+}}
+window-rule {{
+    geometry-corner-radius {RADIUS}
+    clip-to-geometry true
+}}
+window-rule {{
+    match app-id="^rice-terminal$"
+    open-floating true
+    default-column-width {{ proportion 0.55; }}
+    default-window-height {{ proportion 0.6; }}
+}}
+spawn-at-startup "rice" "shell"
+binds {{
+"##
+    );
+    for &(key, _) in LAUNCH {
+        writeln!(
+            out,
+            r#"    Mod+{key} repeat=false {{ spawn "rice" "launch" "{key}"; }}"#
+        )
+        .unwrap();
+    }
+    out.push_str(
+        r#"    Mod+K repeat=false { close-window; }
+    Mod+O repeat=false { toggle-overview; }
+    Mod+C { center-column; }
+    Mod+M repeat=false { maximize-column; }
+    Mod+F repeat=false { fullscreen-window; }
+    Mod+Shift+V repeat=false { toggle-window-floating; }
+    Mod+Shift+Escape repeat=false { quit; }
+    Mod+Left { focus-column-left; }
+    Mod+Right { focus-column-right; }
+    Mod+Up { focus-window-up; }
+    Mod+Down { focus-window-down; }
+    Mod+Shift+Left { move-column-left; }
+    Mod+Shift+Right { move-column-right; }
+    Mod+Shift+Up { move-window-up; }
+    Mod+Shift+Down { move-window-down; }
+    Mod+Ctrl+Left { set-column-width "-30"; }
+    Mod+Ctrl+Right { set-column-width "+30"; }
+    Mod+Ctrl+Up { set-window-height "-30"; }
+    Mod+Ctrl+Down { set-window-height "+30"; }
+}
+"#,
+    );
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn both_sessions_share_shortcuts_and_start_one_shell() {
+        validate().unwrap();
+        let kdl = render(Desktop::Niri);
+        let lua = render(Desktop::Hyprland);
+        assert!(lua.contains("SUPER + SHIFT + Return"));
+        for &(key, _) in LAUNCH {
+            assert!(lua.contains(&format!("rice launch {key}\"")));
+            assert!(kdl.contains(&format!("\"launch\" \"{key}\"")));
+        }
+        assert_eq!(lua.matches("rice shell").count(), 1);
+        assert_eq!(kdl.matches("\"rice\" \"shell\"").count(), 1);
+    }
+}
