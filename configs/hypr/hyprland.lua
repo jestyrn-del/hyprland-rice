@@ -1,9 +1,16 @@
 -- Personal Hyprland Rice · Hyprland 0.56.2
 local canvas = os.getenv("RICE_LAYOUT") == "canvas"
 
+local plugin = canvas and os.getenv("RICE_CANVAS_PLUGIN")
+if plugin then hl.plugin.load(plugin) end
+
 -- Guest Additions: запуск после создания Wayland-сессии.
 hl.on("hyprland.start", function()
     hl.exec_cmd("test -r /dev/vboxuser && test -w /dev/vboxuser && test -x /usr/bin/VBoxClient && exec /usr/bin/VBoxClient --clipboard --session-type wayland")
+end)
+
+hl.on("hyprland.start", function()
+    hl.exec_cmd("command -v cliphist >/dev/null && exec wl-paste --type text --watch cliphist store")
 end)
 
 hl.monitor({
@@ -15,7 +22,7 @@ hl.monitor({
 
 hl.config({
     general = {
-        layout = canvas and "scrolling" or "dwindle",
+        layout = plugin and "rice-canvas" or canvas and "scrolling" or "dwindle",
         gaps_in = 4,
         gaps_out = 8,
         border_size = 2,
@@ -32,6 +39,8 @@ hl.config({
     },
     input = {
         follow_mouse = 0,
+        kb_layout = "us,ru",
+        kb_options = "grp:win_space_toggle",
     },
     dwindle = {
         preserve_split = true,
@@ -48,11 +57,18 @@ hl.window_rule({
 hl.bind("SUPER + Return", hl.dsp.exec_cmd("kitty --class rice-terminal --start-as normal -o shell=fish"))
 hl.bind("SUPER + SHIFT + Return", hl.dsp.exec_cmd("kitty -o shell=fish"))
 hl.bind("SUPER + N", hl.dsp.exec_cmd("kitty nvim"))
-hl.bind("SUPER + space", hl.dsp.exec_cmd("rofi -show drun"))
+hl.bind("SUPER + R", hl.dsp.exec_cmd("rofi -show drun"))
 hl.bind("SUPER + L", hl.dsp.exec_cmd("hyprlock"))
 hl.bind("SUPER + K", hl.dsp.window.close())
 if canvas then
     hl.config({ scrolling = { column_width = 0.5, fullscreen_on_one_column = false } })
+    if plugin then
+        for _, dir in ipairs({"left", "right", "up", "down"}) do
+            hl.bind("SUPER + ALT + " .. dir, hl.dsp.layout(dir), { repeating = true })
+        end
+        hl.bind("SUPER + minus", hl.dsp.layout("out"))
+        hl.bind("SUPER + equal", hl.dsp.layout("in"))
+    end
     -- Hyprland fullscreen states: none, maximized, fullscreen.
     for key, state in pairs({ C = 0, M = 1, F = 2 }) do
         hl.bind("SUPER + " .. key, hl.dsp.window.fullscreen_state({
@@ -69,7 +85,8 @@ else
     hl.bind("SUPER + J", hl.dsp.layout("togglesplit"))
     hl.bind("SUPER + F", hl.dsp.window.fullscreen())
 end
-hl.bind("SUPER + V", hl.dsp.window.float({ action = "toggle" }))
+hl.bind("SUPER + V", hl.dsp.exec_cmd([[entry=$(cliphist list | rofi -dmenu -p Clipboard) && [ -n "$entry" ] && printf '%s\n' "$entry" | cliphist decode | wl-copy]]))
+hl.bind("SUPER + SHIFT + V", hl.dsp.window.float({ action = "toggle" }))
 hl.bind("SUPER + SHIFT + Escape", hl.dsp.exit())
 
 local resize_steps = {

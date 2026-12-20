@@ -45,9 +45,9 @@ start-hyprland -- -c "$PWD/configs/hypr/hyprland.lua"
 | `Super+Shift+стрелка` | Переместить активное окно в указанном направлении |
 | `Super+Ctrl+стрелка` | Изменить размер окна с шагом 30 пикселей, удержание повторяет действие |
 | `Super+J` | Поменять направление разделения в dwindle |
-| `Super+Space` | Запустить поиск приложений через Rofi (пакет rofi из группы desktop) |
+| `Super+R` | Запустить поиск приложений через Rofi (пакет rofi из группы desktop) |
 | `Super+L` | Заблокировать сессию через hyprlock с его текущим конфигом |
-| `Super+F` / `Super+V` | Переключить полноэкранный / плавающий режим |
+| `Super+F` / `Super+Shift+V` | Переключить полноэкранный / плавающий режим |
 | `Super` и перетаскивание левой / правой кнопкой мыши | Переместить окно / изменить размер |
 | `Super+K` | Закрыть активное окно |
 | `Super+Shift+Escape` | Завершить сессию Hyprland |
@@ -126,7 +126,7 @@ ln -sT "$PWD/configs/nvim/init.lua" "$config_dir/nvim/init.lua"
 | bluez | `system/bluetooth/main.conf.example` | Перенесите DiscoverableTimeout в секцию General существующего `/etc/bluetooth/main.conf`. Видимость после ручного включения ограничена тремя минутами |
 | bluez-utils | `examples/bluetoothctl/status.commands` | Для клиента bluetoothctl предусмотрен пакетный ввод: `bluetoothctl < examples/bluetoothctl/status.commands` показывает контроллеры и состояние |
 
-После подключения файлов откройте Kitty, Neovim и Yazi заново. Панель можно проверить командой `waybar`, лаунчер — через `Super+Space`. В сессии с работающим пользовательским systemd запустите агент командой `systemctl --user start hyprpolkitagent.service`, если в сессии ещё нет агента polkit. Сначала проверьте ручную блокировку и разблокировку через `Super+L`, затем запустите `hypridle`. Порталы и настройки аудио удобно проверять после следующего входа: открыть диалог выбора файла, начать показ экрана, сменить аудиовыход и проверить его после повторного входа. Для NetworkManager и BlueZ применяйте настройки при плановом перезапуске соответствующей службы.
+После подключения файлов откройте Kitty, Neovim и Yazi заново. Панель можно проверить командой `waybar`, лаунчер — через `Super+R`. В сессии с работающим пользовательским systemd запустите агент командой `systemctl --user start hyprpolkitagent.service`, если в сессии ещё нет агента polkit. Сначала проверьте ручную блокировку и разблокировку через `Super+L`, затем запустите `hypridle`. Порталы и настройки аудио удобно проверять после следующего входа: открыть диалог выбора файла, начать показ экрана, сменить аудиовыход и проверить его после повторного входа. Для NetworkManager и BlueZ применяйте настройки при плановом перезапуске соответствующей службы.
 
 ## Canvas MVP (Hyprland 0.56.2)
 
@@ -146,14 +146,35 @@ env LIBGL_ALWAYS_SOFTWARE=1 "$HOME/hyprland-rice/scripts/start-canvas"
 | Super+← / → | Выбрать соседнее окно |
 | Super+Shift+← / → | Переместить окно |
 | Super+Enter / N / E / B | Kitty с Fish / Neovim / Yazi / Firefox |
-| Super+Space | Меню приложений Rofi |
+| Super+R | Меню приложений Rofi |
 
 Проверка: откройте три приложения, выберите среднее и переключите C → M → F → M → C с модификатором Super. Проверьте возврат в колонку, видимость рамки, панели и уведомлений. Для возврата к классической сессии сохраните работу, выйдите через Super+Shift+Escape и войдите привычным способом.
 
 В Canvas для проверки ленты открывайте терминалы через `Super+Shift+Enter`. Обычный `Super+Enter` открывает компактное плавающее окно. Для запуска Canvas из SDDM в VirtualBox обновите скрипт и установите дополнительный пункт входа из корня репозитория:
 
 ```sh
-sudo install -Dm755 system/sddm/hyprland-rice-software /usr/local/bin/hyprland-rice-software
-sudo install -Dm644 system/sddm/hyprland-rice-canvas.desktop /usr/share/wayland-sessions/hyprland-rice-canvas.desktop
+sudo ./scripts/install-sddm-profiles
 ```
-Завершите текущую графическую сессию и выберите Hyprland Canvas (VirtualBox, software).
+Завершите текущую графическую сессию и выберите 01 Hyprland Canvas (VirtualBox, software).
+
+## Экспериментальный плагин Canvas
+
+Нативная C++-раскладка для одного монитора Hyprland 0.56.2. Размер холста — две ширины и две высоты рабочей области. Приложения получают настоящую геометрию Wayland: ввод, выделение и прокрутка идут в приложение при любом масштабе. При зуме клиент пересчитывает содержимое. Плавающий терминал, меню и диалоги располагаются поверх холста.
+
+Сборка в своей Arch-системе (нужны g++, make, pkgconf и заголовки установленного Hyprland):
+
+```sh
+cd ~/hyprland-rice
+pkg-config --modversion hyprland
+make -B -C plugins/canvas
+sudo ./scripts/install-sddm-profiles
+```
+
+После входа в **01 Hyprland Canvas (VirtualBox, software)** проверьте `hyprctl plugin list` и `hyprctl getoption general:layout` (rice-canvas). Classic остаётся отдельной сессией. SDDM обычно запоминает последнюю выбранную сессию; начальный выбор зависит от темы и состояния SDDM. Обновив Hyprland, пересоберите плагин под его ABI. Для временного возврата к ленте из TTY: `env RICE_DISABLE_PLUGIN=1 LIBGL_ALWAYS_SOFTWARE=1 ~/hyprland-rice/scripts/start-canvas`.
+
+- Super+C / M / F: холст, окно, полный экран.
+- Super+Alt+стрелки: перемещение камеры. Super+минус / равно: зум вокруг центра (50–200%).
+- Super+Shift+стрелки: сдвиг плитки, Super+Ctrl+стрелки: размер. Коллизии и край блокируют действие. Если стандартной новой плитке не хватает места, холст упаковывается в сетку.
+- Super+R: Rofi; Super+Space: US/RU; Super+V: текстовая история cliphist, Super+Shift+V: плавающий режим. Требуются пакеты cliphist и wl-clipboard. История локальная, включает текст из общего буфера VirtualBox; очистка: `cliphist wipe`.
+
+Проверка: откройте три плиточных Kitty через Super+Shift+Enter, уменьшите масштаб, щёлкните в разные терминалы и введите текст. Переместите камеру вниз, проверьте границы, затем пройдите M → F → C. Фактическое поведение приложений с минимальным размером окна и плавность на VirtualBox проверяются в живой сессии.

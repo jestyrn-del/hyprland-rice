@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/../system/sddm"
+sessions=/usr/share/wayland-sessions
+install -Dm755 hyprland-rice-software /usr/local/bin/hyprland-rice-software
+for entry in 01-hyprland-rice-canvas.desktop hyprland-rice-software.desktop; do
+    install -Dm644 "$entry" "$sessions/$entry"
+done
+
+# Migrate only the entry shipped by the previous version of this repository.
+old=$sessions/hyprland-rice-canvas.desktop
+if [ -f "$old" ] && sed 's/^Name=01 /Name=/' 01-hyprland-rice-canvas.desktop | cmp -s - "$old"; then
+    mv -n "$old" "$old.previous"
+fi

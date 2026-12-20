@@ -3,4 +3,8 @@ set -eu
 RICE_ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 export RICE_ROOT
 export RICE_LAYOUT=canvas
+unset RICE_CANVAS_PLUGIN
+if [ "${RICE_DISABLE_PLUGIN:-0}" != 1 ] && [ -r "$RICE_ROOT/plugins/canvas/rice-canvas.so" ]; then
+    export RICE_CANVAS_PLUGIN="$RICE_ROOT/plugins/canvas/rice-canvas.so"
+fi
 exec start-hyprland -- -c "$RICE_ROOT/configs/hypr/hyprland.lua"

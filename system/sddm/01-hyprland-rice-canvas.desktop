@@ -1,5 +1,5 @@
 [Desktop Entry]
-Name=Hyprland Canvas (VirtualBox, software)
+Name=01 Hyprland Canvas (VirtualBox, software)
 Type=Application
 DesktopNames=Hyprland
 Exec=/usr/local/bin/hyprland-rice-software --canvas
