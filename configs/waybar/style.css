@@ -16,4 +16,7 @@ window#waybar {
     color: #89b4fa;
     border-bottom-color: #89b4fa;
 }
+#custom-launcher, #language, #pulseaudio { padding: 0 8px; }
+#custom-launcher { color: #89b4fa; }
+#pulseaudio.muted { color: #9399b2; }
 #clock { padding: 0 12px; }

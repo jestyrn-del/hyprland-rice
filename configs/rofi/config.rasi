@@ -1,5 +1,7 @@
 configuration {
-    modi: "drun";
+    modes: [ drun, window ];
+    display-drun: "Приложения";
+    display-window: "Окна";
     show-icons: false;
     font: "DejaVu Sans 12";
 }

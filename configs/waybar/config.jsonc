@@ -1,12 +1,29 @@
 {
     "layer": "top",
     "position": "top",
-    "modules-left": ["hyprland/workspaces"],
-    "modules-right": ["clock"],
+    "modules-left": ["custom/launcher", "hyprland/workspaces"],
+    "modules-right": ["hyprland/language", "pulseaudio", "clock"],
+    "custom/launcher": {
+        "format": "Приложения",
+        "tooltip": false,
+        "on-click": "rofi -modes drun,window -show drun"
+    },
     "hyprland/workspaces": {
         "format": "{name}",
         "on-click": "activate",
         "sort-by-number": true
+    },
+    "hyprland/language": {
+        "format": "{shortDescription}",
+        "format-en": "EN",
+        "format-ru": "RU"
+    },
+    "pulseaudio": {
+        "format": "Звук {volume}%",
+        "format-muted": "Звук выкл.",
+        "scroll-step": 5,
+        "max-volume": 100,
+        "on-click": "pactl set-sink-mute @DEFAULT_SINK@ toggle"
     },
     "clock": {
         "format": "{:%H:%M}",

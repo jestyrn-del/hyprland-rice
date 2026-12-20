@@ -65,7 +65,8 @@ hl.window_rule({
 hl.bind("SUPER + Return", hl.dsp.exec_cmd("kitty --class rice-terminal --start-as normal -o shell=fish"))
 hl.bind("SUPER + SHIFT + Return", hl.dsp.exec_cmd("kitty -o shell=fish"))
 hl.bind("SUPER + N", hl.dsp.exec_cmd("kitty nvim"))
-hl.bind("SUPER + R", hl.dsp.exec_cmd("rofi -show drun"))
+hl.bind("SUPER + R", hl.dsp.exec_cmd("rofi -modes drun,window -show drun"))
+hl.bind("SUPER + SHIFT + R", hl.dsp.exec_cmd("rofi -modes drun,window -show window"))
 hl.bind("SUPER + L", hl.dsp.exec_cmd("hyprlock"))
 hl.bind("SUPER + K", hl.dsp.window.close())
 if canvas then
