@@ -23,6 +23,13 @@ opt.updatetime = 300
 local bg, panel, text = "#101620", "#1b2635", "#e4edf7"
 local mint, blue, mauve = "#6ce1ca", "#90baff", "#c7a6ff"
 local gold, red, muted = "#f4cb86", "#ff9aab", "#9cacc1"
+-- Keep the shipped plugins available through both VIMINIT and a symlinked init.lua.
+local init = debug.getinfo(1, "S").source:sub(2)
+opt.runtimepath:prepend(vim.fs.dirname(vim.uv.fs_realpath(init) or init))
+local bundled = pcall(require, "mini.hues")
+if bundled then
+    require("mini.hues").setup({ background = bg, foreground = text, accent = "cyan" })
+end
 local colors = {
     Normal = { fg = text, bg = bg }, NormalFloat = { fg = text, bg = panel },
     FloatBorder = { fg = mint, bg = panel }, WinSeparator = { fg = "#34495d" },
@@ -51,6 +58,18 @@ vim.diagnostic.config({
     virtual_text = { spacing = 3, prefix = "●" },
 })
 
+if bundled then
+    require("mini.pairs").setup()
+    require("mini.surround").setup()
+    local hipatterns = require("mini.hipatterns")
+    hipatterns.setup({ highlighters = { hex_color = hipatterns.gen_highlighter.hex_color() } })
+    local pick = require("mini.pick")
+    pick.setup()
+    map("n", "<leader>p", pick.builtin.files, { desc = "Поиск файлов" })
+    map("n", "<leader>g", pick.builtin.grep_live, { desc = "Поиск текста" })
+    map("n", "<leader>b", pick.builtin.buffers, { desc = "Буферы" })
+end
+
 local group = vim.api.nvim_create_augroup("Rice", { clear = true })
 local web = { "javascript", "javascriptreact", "typescript", "typescriptreact" }
 vim.api.nvim_create_autocmd("FileType", {
@@ -70,6 +89,15 @@ if csharp == "" then
     csharp = vim.fn.expand("~/.dotnet/tools/csharp-ls")
 end
 local servers = {
+    pyright = {
+        cmd = { "pyright-langserver", "--stdio" }, filetypes = { "python" },
+        root_markers = { "pyproject.toml", "pyrightconfig.json", "requirements.txt", ".git" },
+        settings = { python = { analysis = { typeCheckingMode = "basic", diagnosticMode = "openFilesOnly" } } },
+    },
+    ruff = {
+        cmd = { "ruff", "server" }, filetypes = { "python" },
+        root_markers = { "ruff.toml", ".ruff.toml", "pyproject.toml", ".git" },
+    },
     ts_ls = {
         cmd = { "typescript-language-server", "--stdio" },
         filetypes = web,
@@ -92,6 +120,25 @@ local servers = {
     },
 }
 
+local function format_buffer()
+    if vim.tbl_contains(web, vim.bo.filetype) and vim.fn.executable("prettier") == 1 then
+        local path = vim.api.nvim_buf_get_name(0)
+        local input = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n") .. "\n"
+        local result = vim.system({ "prettier", "--stdin-filepath", path },
+            { stdin = input, text = true }):wait(5000)
+        if result.code ~= 0 or not result.stdout then
+            vim.notify(result.stderr or "Prettier failed", vim.log.levels.ERROR)
+            return
+        end
+        local view = vim.fn.winsaveview()
+        vim.api.nvim_buf_set_lines(0, 0, -1, false, vim.split(result.stdout:gsub("\n$", ""), "\n"))
+        vim.fn.winrestview(view)
+        return
+    end
+    vim.lsp.buf.format({ timeout_ms = 5000 })
+end
+map("n", "<leader>f", format_buffer, { desc = "Форматировать" })
+
 vim.api.nvim_create_autocmd("LspAttach", {
     group = group,
     callback = function(event)
@@ -108,9 +155,6 @@ vim.api.nvim_create_autocmd("LspAttach", {
         bind("K", vim.lsp.buf.hover, "Документация")
         bind("<leader>r", vim.lsp.buf.rename, "Переименовать")
         bind("<leader>a", vim.lsp.buf.code_action, "Действия")
-        bind("<leader>f", function()
-            vim.lsp.buf.format({ bufnr = event.buf, timeout_ms = 5000 })
-        end, "Форматировать через LSP")
     end,
 })
 

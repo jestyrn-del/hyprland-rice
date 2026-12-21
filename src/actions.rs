@@ -18,12 +18,27 @@ pub fn launch(key: &str) -> Result<()> {
 }
 
 pub fn browser() -> Result<()> {
+    let app = crate::theme::ZEN_APP;
+    let profile = crate::theme::zen_dir()?;
+    if profile.join(".rice-profile").is_file()
+        && available("flatpak")
+        && Command::new("flatpak")
+            .args(["info", app])
+            .output()?
+            .status
+            .success()
+    {
+        return Err(Command::new("flatpak")
+            .args(["run", app, "--profile"])
+            .arg(profile)
+            .exec()
+            .into());
+    }
     for binary in ["zen-browser", "zen"] {
         if available(binary) {
             return Err(Command::new(binary).exec().into());
         }
     }
-    let app = "app.zen_browser.zen";
     if available("flatpak")
         && Command::new("flatpak")
             .args(["info", app])

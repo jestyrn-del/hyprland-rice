@@ -46,3 +46,29 @@
 .notification .summary { font-weight: 700; }
 .notification .time { color: #9cacc1; }
 .notification.critical { border: 1px solid #ff9aab; }
+
+.control-center { padding: 14px; border-radius: 24px; }
+.widget-title { margin: 2px 6px 10px; }
+.widget-title > label { color: #6ce1ca; }
+.widget-title button, .widget-buttons-grid button { border-radius: 18px; padding: 7px 10px; }
+.widget-buttons-grid { margin: 8px 0; }
+.widget-dnd, .widget-volume, .widget-mpris {
+    background: #1b2635;
+    border-radius: 16px;
+    margin: 3px;
+    padding: 9px 12px;
+}
+.notification {
+    background: #1b2635;
+    border-radius: 18px;
+    border: 1px solid #34495d;
+    border-left: 3px solid #6ce1ca;
+}
+.notification.low { border-left-color: #9cacc1; }
+.notification.critical { border-color: #ff9aab; }
+.notification .notification-default-action { border-radius: 16px; padding: 8px; }
+.notification .notification-default-action:hover { background: #233345; }
+.notification .body { color: #cbd9ea; }
+.notification .notification-action { background: #233345; border-radius: 12px; }
+.notification .notification-action:hover { color: #6ce1ca; }
+.notification-row { margin: 4px 0; }

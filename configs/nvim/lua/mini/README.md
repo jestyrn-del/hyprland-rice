@@ -1,0 +1,1 @@
+Five unmodified modules from [mini.nvim v0.16.0](https://github.com/nvim-mini/mini.nvim/tree/v0.16.0/lua/mini), distributed under the included MIT license. The Rice binary embeds these files so startup needs no plugin manager or network.

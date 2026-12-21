@@ -29,6 +29,12 @@ const BUILTINS: &[(&str, &str, &[u8], &[u8])] = collection![
     "MilkyWay.jpg" => "Млечный Путь",
     "IceCold.jpg" => "Лёд",
     "Flow.jpg" => "Поток",
+    "Honeywave.jpg" => "Янтарь",
+    "Kay.jpg" => "Кай",
+    "Patak.jpg" => "Ручей",
+    "SafeLanding.jpg" => "Приземление",
+    "ScarletTree.jpg" => "Алое дерево",
+    "Shell.jpg" => "Раковина",
 ];
 
 fn home() -> Result<PathBuf> {

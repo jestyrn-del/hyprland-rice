@@ -122,7 +122,7 @@ ln -sT "$PWD/configs/nvim/init.lua" "$config_dir/nvim/init.lua"
 | hyprland | `hypr/hyprland.lua` | Монитор, плитки, фокус, сочетания и правила окон |
 | kitty | `kitty/kitty.conf` | Fish, шрифт, цвета и отступы |
 | fish | `fish/functions/n.fish` | Автозагружаемая команда n для Neovim |
-| neovim | `nvim/init.lua` | Тема и встроенный LSP для React, C# и Rust |
+| neovim | `nvim/init.lua` | Тема и встроенный LSP для Node.js, React, Python, C# и Rust |
 | ttf-dejavu | `fontconfig/conf.d/60-rice-monospace.conf` | Предпочтительный моноширинный шрифт через Fontconfig. Проверка: `fc-match monospace` |
 | xdg-desktop-portal-hyprland | `hypr/xdph.conf` | Запоминание разрешения на захват по умолчанию выключено |
 | xdg-desktop-portal-gtk | `xdg-desktop-portal/hyprland-portals.conf` | В сессии Hyprland портал выбора файлов обслуживает GTK, захват экрана — Hyprland |

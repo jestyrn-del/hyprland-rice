@@ -23,6 +23,12 @@ const FILES: &[(&str, &str)] = templates![
     "fish/functions/n.fish",
     "hypr/hyprlock.conf",
     "nvim/init.lua",
+    "nvim/lua/mini/pairs.lua",
+    "nvim/lua/mini/pick.lua",
+    "nvim/lua/mini/hipatterns.lua",
+    "nvim/lua/mini/hues.lua",
+    "nvim/lua/mini/surround.lua",
+    "nvim/lua/mini/LICENSE",
     "yazi/yazi.toml",
     "yazi/theme.toml",
     "zen/userChrome.css",
@@ -51,7 +57,11 @@ pub fn write(dir: &Path) -> Result<()> {
     for &(relative, template) in FILES {
         let path = dir.join(relative);
         fs::create_dir_all(path.parent().unwrap())?;
-        let mut contents = palette(template);
+        let mut contents = if relative.starts_with("nvim/lua/mini/") {
+            (*template).to_owned()
+        } else {
+            palette(template)
+        };
         if relative == "hypr/hyprlock.conf" {
             let mountain = dir.join("hypr/Mountain.jpg");
             fs::write(
@@ -108,5 +118,59 @@ pub fn zen(profile: &Path) -> Result<()> {
         return Err(error.into());
     }
     println!("Готово. Включите toolkit.legacyUserProfileCustomizations.stylesheets в about:config и перезапустите Zen.");
+    Ok(())
+}
+
+pub const ZEN_APP: &str = "app.zen_browser.zen";
+
+pub fn zen_dir() -> Result<std::path::PathBuf> {
+    Ok(
+        std::path::PathBuf::from(std::env::var_os("HOME").ok_or("Не задан HOME")?)
+            .join(".var/app")
+            .join(ZEN_APP)
+            .join("config/rice-zen"),
+    )
+}
+
+pub fn install_zen() -> Result<()> {
+    if !crate::available("flatpak") {
+        return Err("Установите flatpak через pacman".into());
+    }
+    if !Command::new("flatpak")
+        .args(["info", ZEN_APP])
+        .output()?
+        .status
+        .success()
+        && !Command::new("flatpak")
+            .args([
+                "install",
+                "--user",
+                "https://flathub.org/repo/appstream/app.zen_browser.zen.flatpakref",
+            ])
+            .status()?
+            .success()
+    {
+        return Err("Не удалось установить Zen Browser".into());
+    }
+    let dir = zen_dir()?;
+    if !dir.join(".rice-profile").is_file() {
+        fs::create_dir_all(dir.parent().unwrap())?;
+        fs::create_dir(&dir)
+            .map_err(|e| format!("{}: {e}. Существующие профили не изменены.", dir.display()))?;
+        fs::create_dir(dir.join("chrome"))?;
+        fs::write(
+            dir.join("chrome/userChrome.css"),
+            palette(include_str!("../configs/zen/userChrome.css")),
+        )?;
+        fs::write(
+            dir.join("user.js"),
+            include_bytes!("../configs/zen/user.js"),
+        )?;
+        fs::write(dir.join(".rice-profile"), "1")?;
+    }
+    println!(
+        "Zen готов. Super+B откроет отдельный профиль {}",
+        dir.display()
+    );
     Ok(())
 }

@@ -16,7 +16,7 @@ use std::str::FromStr;
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 const GUIDE: &str = include_str!("../GUIDE.md");
 const USAGE: &str = "rice packages [dev] [--apply] | doctor [--waybar] | guide
-rice browser | controls | zen КАТАЛОГ_ПРОФИЛЯ
+rice browser | controls | zen install | zen КАТАЛОГ_ПРОФИЛЯ
 rice wallpaper [list | next | set ФАЙЛ]
 rice screenshot [area]
 rice render НОВАЯ_ПАПКА
@@ -140,7 +140,15 @@ fn doctor() -> Result<()> {
             programs.insert(app);
         }
     }
-    for name in ["typescript-language-server", "rust-analyzer", "csharp-ls"] {
+    for name in [
+        "typescript-language-server",
+        "rust-analyzer",
+        "csharp-ls",
+        "pyright-langserver",
+        "ruff",
+        "prettier",
+        "rustfmt",
+    ] {
         let found = available(name)
             || (name == "csharp-ls"
                 && env::var_os("HOME").is_some_and(|home| {
@@ -293,6 +301,7 @@ fn run() -> Result<()> {
         ["screenshot"] => return actions::screenshot(false),
         ["screenshot", "area"] => return actions::screenshot(true),
         ["browser"] => return actions::browser(),
+        ["zen", "install"] => return theme::install_zen(),
         ["zen", path] => return theme::zen(Path::new(path)),
         ["render", dir] => return render(Path::new(dir)),
         ["check", name] => return session(name.parse()?, None),

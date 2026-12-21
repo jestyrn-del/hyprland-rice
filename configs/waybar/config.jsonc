@@ -2,11 +2,19 @@
     "layer": "top",
     "position": "top",
     "height": 38,
-    "margin": "8 12 0 12",
-    "spacing": 4,
+    "margin": "10 14 2 14",
+    "spacing": 0,
     "modules-left": ["custom/launcher", "custom/wallpaper", "hyprland/workspaces", "hyprland/window"],
     "modules-center": ["clock"],
-    "modules-right": ["hyprland/language", "network", "pulseaudio", "custom/notifications", "custom/controls"],
+    "modules-right": ["group/status", "group/events"],
+    "group/status": {
+        "orientation": "horizontal",
+        "modules": ["hyprland/language", "network", "pulseaudio"]
+    },
+    "group/events": {
+        "orientation": "horizontal",
+        "modules": ["custom/notifications", "custom/controls"]
+    },
     "custom/launcher": {
         "format": "Меню",
         "tooltip-format": "Приложения  ·  Super + R",
@@ -24,9 +32,9 @@
         "on-click": "activate",
         "sort-by-number": true
     },
-    "hyprland/window": { "max-length": 36, "icon": true, "icon-size": 17 },
+    "hyprland/window": { "max-length": 23, "icon": true, "icon-size": 17 },
     "clock": {
-        "format": "{:%a, %d %b   ·   %H:%M}",
+        "format": "{:%H:%M   ·   %a, %d %b}",
         "format-alt": "{:%A, %d.%m.%Y   ·   %H:%M}",
         "interval": 60,
         "tooltip-format": "<tt>{calendar}</tt>",
@@ -48,7 +56,7 @@
         "on-click": "kitty nmtui"
     },
     "pulseaudio": {
-        "format": "Звук  {volume}%",
+        "format": "{volume}%",
         "format-muted": "Без звука",
         "scroll-step": 4,
         "max-volume": 100,
@@ -60,10 +68,10 @@
         "return-type": "json",
         "format": "{icon} {}",
         "format-icons": {
-            "notification": "Уведомления", "none": "Уведомления",
-            "dnd-notification": "Не беспокоить", "dnd-none": "Не беспокоить",
+            "notification": "Центр", "none": "Центр",
+            "dnd-notification": "Тихо", "dnd-none": "Тихо",
             "inhibited-notification": "Пауза", "inhibited-none": "Пауза",
-            "dnd-inhibited-notification": "Не беспокоить", "dnd-inhibited-none": "Не беспокоить"
+            "dnd-inhibited-notification": "Тихо", "dnd-inhibited-none": "Тихо"
         },
         "restart-interval": 15,
         "exec-on-event": false,
@@ -71,8 +79,8 @@
         "on-click-right": "swaync-client -d"
     },
     "custom/controls": {
-        "format": "Управление",
-        "tooltip-format": "Управление  ·  Super + D",
+        "format": "Пульт",
+        "tooltip-format": "Пульт  ·  Super + D",
         "on-click": "if command -v rice >/dev/null; then rice controls; else swaync-client -t; fi"
     }
 }

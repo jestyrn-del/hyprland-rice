@@ -24,6 +24,7 @@ pub const PACKAGES: &[&str] = &[
     "neovim",
     "yazi",
     "btop",
+    "flatpak",
     "firefox",
     "ttf-dejavu",
     "ttf-jetbrains-mono-nerd",
@@ -50,6 +51,10 @@ pub const PACKAGES: &[&str] = &[
 ];
 
 pub const DEV_PACKAGES: &[&str] = &[
+    "python",
+    "pyright",
+    "ruff",
+    "prettier",
     "nodejs",
     "npm",
     "typescript",

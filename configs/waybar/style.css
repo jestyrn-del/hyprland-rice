@@ -12,17 +12,17 @@
     min-height: 0;
 }
 window#waybar { background: transparent; color: @ink; }
-.modules-left, .modules-center, .modules-right {
+.modules-left, .modules-center, #status, #events {
     background: @base;
     border: 1px solid #29394b;
-    border-radius: 14px;
-    padding: 3px;
+    border-radius: 24px;
+    padding: 3px 4px;
 }
 #custom-launcher, #custom-wallpaper, #custom-controls, #custom-notifications, #workspaces button,
 #clock, #network, #pulseaudio, #language {
-    padding: 0 10px;
+    padding: 0 9px;
     border: 0;
-    border-radius: 10px;
+    border-radius: 20px;
     color: @ink;
 }
 #custom-launcher { background: @accent; color: @base; padding: 0 14px; }
@@ -33,7 +33,7 @@ window#waybar { background: transparent; color: @ink; }
 #workspaces button.empty, #window, #pulseaudio.muted { color: @muted; }
 #workspaces button.active, #custom-controls { background: @panel; color: @accent; }
 #window { margin: 0 12px 0 8px; }
-#clock { padding: 0 16px; }
+#clock { padding: 0 17px; color: @accent; font-weight: 700; }
 #language { color: #a7bfff; }
 #custom-notifications.notification { color: @accent; }
 #network.disconnected, #workspaces button.urgent { color: @warn; }
@@ -46,3 +46,14 @@ window#waybar { background: transparent; color: @ink; }
 }
 tooltip { background: @base; border: 1px solid #34495d; border-radius: 12px; }
 tooltip label { color: @ink; padding: 6px; }
+
+/* Separate floating capsules with transparent gaps even on small displays. */
+.modules-left, .modules-center, #status, #events {
+    margin: 0 4px;
+    background: alpha(@base, 0.96);
+    border-color: alpha(@muted, 0.26);
+}
+.modules-center { background: @panel; border-color: alpha(@accent, 0.42); }
+#language { background: @panel; padding: 0 12px; }
+#custom-notifications.notification { background: @accent; color: @base; }
+#custom-notifications.dnd-none, #custom-notifications.dnd-notification { color: #f4cb86; }

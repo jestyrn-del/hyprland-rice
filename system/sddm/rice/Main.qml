@@ -25,10 +25,10 @@ Rectangle {
     }
 
     function login() {
-        if (busy || !user.text.trim() || sessions.currentIndex < 0) return
+        if (busy || !user.editText.trim() || sessions.currentIndex < 0) return
         busy = true
         message.text = "Проверка…"
-        sddm.login(user.text.trim(), password.text, sessions.currentIndex)
+        sddm.login(user.editText.trim(), password.text, sessions.currentIndex)
     }
     Connections {
         target: sddm
@@ -94,11 +94,27 @@ Rectangle {
                 font.pixelSize: 16
                 bottomPadding: 12
             }
-            Field {
+            ComboBox {
                 id: user
-                placeholderText: "Пользователь"
-                text: userModel.lastUser || ""
+                width: parent.width
+                height: 44
+                editable: true
+                enabled: !root.busy
+                model: userModel
+                textRole: "name"
+                palette.text: "#e4edf7"
+                palette.buttonText: "#e4edf7"
+                palette.window: "#1b2635"
+                palette.base: "#1b2635"
+                background: Rectangle {
+                    radius: 14
+                    color: "#1b2635"
+                    border.color: user.activeFocus ? "#6ce1ca" : "#34495d"
+                }
+                onEditTextChanged: if (password) password.clear()
                 onAccepted: password.forceActiveFocus()
+                onActivated: password.forceActiveFocus()
+                Accessible.name: "Пользователь"
             }
             Field {
                 id: password
@@ -122,7 +138,7 @@ Rectangle {
             Button {
                 width: parent.width
                 height: 44
-                enabled: !root.busy && user.text.trim().length > 0 && sessions.currentIndex >= 0
+                enabled: !root.busy && user.editText.trim().length > 0 && sessions.currentIndex >= 0
                 text: "Войти"
                 font { bold: true; pixelSize: 16 }
                 palette.buttonText: "#101620"
@@ -146,5 +162,11 @@ Rectangle {
         Action { visible: sddm.canReboot; text: "Перезапуск"; onClicked: sddm.reboot() }
         Action { visible: sddm.canPowerOff; text: "Выключить"; onClicked: sddm.powerOff() }
     }
-    Component.onCompleted: (user.text.length ? password : user).forceActiveFocus()
+    Component.onCompleted: {
+        const previous = user.find(userModel.lastUser || "", Qt.MatchExactly)
+        user.currentIndex = previous >= 0 ? previous : (user.count ? 0 : -1)
+        if (user.currentIndex >= 0) user.editText = user.textAt(user.currentIndex)
+        if (user.editText.length) password.forceActiveFocus()
+        else user.forceActiveFocus()
+    }
 }
