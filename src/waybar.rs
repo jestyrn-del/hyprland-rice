@@ -98,6 +98,23 @@ pub fn controls() -> Result<()> {
             "notifications-disabled",
             &["swaync-client", "-d"],
         ),
+        (
+            "Открытые окна",
+            "preferences-system-windows",
+            &["rice", "launch", "Shift+R"],
+        ),
+        ("Буфер обмена", "edit-paste", &["rice", "launch", "V"]),
+        (
+            "Снимок области",
+            "camera-photo",
+            &["rice", "screenshot", "area"],
+        ),
+        (
+            "Системный монитор",
+            "utilities-system-monitor",
+            &["kitty", "btop"],
+        ),
+        ("Сочетания клавиш", "help-browser", &["rice", "help-window"]),
         ("Заблокировать экран", "system-lock-screen", &["hyprlock"]),
     ];
     let mut labels = String::new();

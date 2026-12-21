@@ -117,6 +117,7 @@ fn doctor() -> Result<()> {
         "kitty",
         "fish",
         "less",
+        "btop",
         "wl-paste",
         "cliphist",
     ]);

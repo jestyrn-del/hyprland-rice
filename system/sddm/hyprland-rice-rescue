@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+export LIBGL_ALWAYS_SOFTWARE=1
+export RICE_ROOT="$HOME/hyprland-rice"
+export RICE_CONFIG="$RICE_ROOT/configs"
+exec /usr/bin/start-hyprland -- -c "$RICE_CONFIG/hypr/hyprland.lua"

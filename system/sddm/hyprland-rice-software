@@ -1,9 +1,5 @@
 #!/bin/sh
 set -eu
 export LIBGL_ALWAYS_SOFTWARE=1
-if [ "${1:-}" = "--canvas" ]; then
-    exec "$HOME/hyprland-rice/scripts/start-canvas"
-fi
-export RICE_ROOT="$HOME/hyprland-rice"
-export RICE_CONFIG="$RICE_ROOT/configs"
-exec /usr/bin/start-hyprland -- -c "$RICE_CONFIG/hypr/hyprland.lua"
+export RICE_SDDM_PROFILE=canvas
+exec "$HOME/hyprland-rice/scripts/start-canvas"

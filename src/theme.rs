@@ -52,6 +52,21 @@ pub fn write(dir: &Path) -> Result<()> {
         let path = dir.join(relative);
         fs::create_dir_all(path.parent().unwrap())?;
         let mut contents = palette(template);
+        if relative == "hypr/hyprlock.conf" {
+            let mountain = dir.join("hypr/Mountain.jpg");
+            fs::write(
+                &mountain,
+                include_bytes!("../assets/wallpapers/Mountain.jpg"),
+            )?;
+            contents = contents.replacen(
+                "background {",
+                &format!(
+                    "background {{\n    path = {}\n    brightness = 0.55",
+                    mountain.canonicalize()?.display()
+                ),
+                1,
+            );
+        }
         if relative == "waybar/config.jsonc" {
             contents = contents.replace(
                 r#""position": "top""#,

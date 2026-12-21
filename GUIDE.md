@@ -21,6 +21,16 @@ sudo ./scripts/install-sddm-profiles
 
 Сохраните работу, выйдите через **Super+Shift+Escape** и выберите **01 Hyprland Canvas (VirtualBox, software)**. Проверьте `rice canvas status` и `hyprctl plugin list`. Старые настройки выбора оболочки игнорируются. Для запуска без плагина из свободной TTY выполните `env LIBGL_ALWAYS_SOFTWARE=1 RICE_DISABLE_PLUGIN=1 ~/hyprland-rice/scripts/start-canvas`.
 
+## Экран входа и блокировка
+
+После `sudo ./scripts/install-sddm-profiles` оба пункта **Hyprland (VirtualBox, software)** и **01 Hyprland Canvas** открывают один холст с Waybar, SwayNC и восстановлением обоев. Для возврата к dwindle есть **Hyprland Classic (rescue, software)**. Стандартную сессию из пакета Hyprland установщик не меняет.
+
+![Rice Summit в тестовом SDDM](assets/sddm-preview.png)
+
+Пример из тестовой среды. Список сессий на вашем компьютере формирует SDDM. Для просмотра темы Qt 6 выполните `./scripts/sddm-theme preview` из корня проекта без sudo. Закройте тестовое окно через Super+C, не вводя пароль. Для установки выполните `sudo ./scripts/sddm-theme install`. Тема применяется при следующем запуске SDDM. Сохраните работу перед перезагрузкой. При наличии Current в /etc/sddm.conf проверьте его значение, этот файл имеет приоритет.
+
+Для отката из TTY (Ctrl+Alt+F3) войдите в систему и выполните `sudo ~/hyprland-rice/scripts/sddm-theme disable`. После перезагрузки вернётся прежняя тема. Скрипт управляет только собственным файлом /etc/sddm.conf.d/90-rice-summit.conf. Внутри Hyprland нажмите **Super+L** для блокировки через Hyprlock.
+
 ## 1. Сборка
 
 Команды подходят для Fish и Bash. Если репозиторий уже есть, перейдите в него и выполните `git pull --ff-only`. Для новой копии выполните `git clone https://github.com/jestyrn-del/hyprland-rice.git ~/hyprland-rice`.
@@ -97,6 +107,7 @@ Super — клавиша с логотипом Windows.
 | Super+Ctrl+стрелка | Изменить размер с шагом 30 пикселей |
 | Super+Shift+V | Перевести окно между лентой и плавающим режимом |
 | Super+L | Блокировка через Hyprlock |
+| Super+F2 | Монитор ресурсов btop в Kitty |
 | Super+F1 | Открыть это руководство. Поиск через /, выход через q |
 | Super+Shift+Escape | Завершить сессию |
 

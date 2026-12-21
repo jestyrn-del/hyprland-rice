@@ -23,6 +23,7 @@ pub const PACKAGES: &[&str] = &[
     "fish",
     "neovim",
     "yazi",
+    "btop",
     "firefox",
     "ttf-dejavu",
     "ttf-jetbrains-mono-nerd",
@@ -80,6 +81,7 @@ pub const LAUNCH: &[(&str, &[&str])] = &[
     ("S", &["@shell", "settings"]),
     ("V", &["@shell", "clipboard"]),
     ("L", &["@shell", "lock"]),
+    ("F2", &["kitty", "btop"]),
     ("F1", &["rice", "help-window"]),
 ];
 

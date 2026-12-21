@@ -59,6 +59,13 @@ fn status() -> Result<()> {
             |p| p.display().to_string()
         )
     );
+    let software = "/usr/local/bin/hyprland-rice-software";
+    if std::fs::read_to_string(software).as_deref().ok()
+        != Some(include_str!("../system/sddm/hyprland-rice-software"))
+        || !crate::available(software)
+    {
+        println!("Обновите запуск Hyprland (VirtualBox, software) через sudo ./scripts/install-sddm-profiles");
+    }
     let entry = "/usr/share/wayland-sessions/01-hyprland-rice-canvas.desktop";
     let launcher = "/usr/local/bin/hyprland-rice-canvas";
     if std::fs::read_to_string(entry).as_deref().ok()

@@ -1,0 +1,38 @@
+#!/bin/sh
+set -eu
+umask 022
+cd "$(dirname "$0")/.."
+dest=/usr/share/sddm/themes/rice-summit
+conf=/etc/sddm.conf.d/90-rice-summit.conf
+settings='[Theme]
+Current=rice-summit'
+copy_theme() {
+    install -d -m755 "$1"
+    install -m644 system/sddm/rice/Main.qml system/sddm/rice/metadata.desktop assets/wallpapers/Mountain.jpg "$1/"
+}
+case "${1:-}" in
+    preview)
+        tmp=$(mktemp -d)
+        trap 'rm -f "$tmp/Main.qml" "$tmp/metadata.desktop" "$tmp/Mountain.jpg"; rmdir "$tmp"' EXIT
+        copy_theme "$tmp"
+        sddm-greeter-qt6 --test-mode --theme "$tmp"
+        ;;
+    install|disable)
+        if [ -e "$conf" ] && [ "$(cat "$conf")" != "$settings" ]; then
+            echo "Сохранены сторонние настройки $conf" >&2
+            exit 1
+        fi
+        if [ "$1" = disable ]; then
+            rm -f "$conf"
+            exit 0
+        fi
+        command -v sddm-greeter-qt6 >/dev/null || { echo "Нужен SDDM Qt 6" >&2; exit 1; }
+        copy_theme "$dest"
+        mkdir -p /etc/sddm.conf.d
+        printf '%s\n' "$settings" > "$conf"
+        if grep -qs '^[[:space:]]*Current[[:space:]]*=' /etc/sddm.conf; then
+            echo 'Проверьте Current в /etc/sddm.conf — он имеет приоритет над темой Rice.'
+        fi
+        ;;
+    *) echo "sddm-theme preview | install | disable" >&2; exit 1 ;;
+esac

@@ -2,6 +2,8 @@
 
 ## Arch Rice · Hyprland + Waybar
 
+[Экран входа Rice Summit и резервная сессия](GUIDE.md#экран-входа-и-блокировка)
+
 [![Галерея Rofi и панель Waybar на фоне «Алтай»](assets/gallery.png)](assets/wallpapers/README.md)
 
 **Super+W** открывает [галерею обоев](assets/wallpapers/README.md), **Super+Shift+W** меняет фон. Для снимков используйте **Super+Print** или **Super+Shift+Print**. В [Canvas](#canvas-mvp-hyprland-0562) достаточно локальной сборки. Для профилей «Rice · …» обновите установленный бинарник по [руководству](GUIDE.md).

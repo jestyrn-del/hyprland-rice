@@ -4,7 +4,8 @@ cd "$(dirname "$0")/../system/sddm"
 sessions=/usr/share/wayland-sessions
 install -Dm755 hyprland-rice-canvas /usr/local/bin/hyprland-rice-canvas
 install -Dm755 hyprland-rice-software /usr/local/bin/hyprland-rice-software
-for entry in 01-hyprland-rice-canvas.desktop hyprland-rice-software.desktop; do
+install -Dm755 hyprland-rice-rescue /usr/local/bin/hyprland-rice-rescue
+for entry in 01-hyprland-rice-canvas.desktop hyprland-rice-software.desktop hyprland-rice-rescue.desktop; do
     install -Dm644 "$entry" "$sessions/$entry"
 done
 
