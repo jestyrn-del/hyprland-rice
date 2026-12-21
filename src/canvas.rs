@@ -78,7 +78,7 @@ fn status() -> Result<()> {
     {
         println!("Профиль SDDM отсутствует или отличается от сборки. Из корня проекта выполните sudo ./scripts/install-sddm-profiles");
     } else {
-        println!("Профиль SDDM «01 Hyprland Canvas» установлен");
+        println!("Совместимый профиль Canvas установлен (скрыт в теме Rice)");
     }
     Ok(())
 }

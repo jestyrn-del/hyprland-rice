@@ -116,7 +116,6 @@ fn doctor() -> Result<()> {
         "start-hyprland",
         "kitty",
         "fish",
-        "less",
         "btop",
         "wl-paste",
         "cliphist",

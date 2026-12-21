@@ -47,7 +47,6 @@ pub const PACKAGES: &[&str] = &[
     "cliphist",
     "pipewire-pulse",
     "wireplumber",
-    "less",
 ];
 
 pub const DEV_PACKAGES: &[&str] = &[

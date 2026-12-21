@@ -28,7 +28,7 @@ Rectangle {
         if (busy || !user.editText.trim() || sessions.currentIndex < 0) return
         busy = true
         message.text = "Проверка…"
-        sddm.login(user.editText.trim(), password.text, sessions.currentIndex)
+        sddm.login(user.editText.trim(), password.text, sessions.currentValue)
     }
     Connections {
         target: sddm
@@ -39,117 +39,163 @@ Rectangle {
             password.forceActiveFocus()
         }
     }
-    component Field: TextField {
-        width: parent.width
-        height: 44
-        leftPadding: 16
-        font.pixelSize: 16
-        color: "#e4edf7"
-        placeholderTextColor: "#aebfd0"
-        selectionColor: "#366a70"
-        readOnly: root.busy
-        background: Rectangle {
-            radius: 14
-            color: "#1b2635"
-            border.color: parent.activeFocus ? "#6ce1ca" : "#34495d"
+    // The greeter expects an index in the original SDDM model.
+    ComboBox {
+        id: source
+        visible: false
+        model: sessionModel
+        textRole: "name"
+        onCountChanged: Qt.callLater(root.refreshSessions)
+    }
+    function refreshSessions() {
+        let rows = []
+        let preferred = -1
+        let software = -1
+        for (let i = 0; i < source.count; ++i) {
+            const name = source.textAt(i)
+            if (/canvas/i.test(name)) continue
+            if (i === sessionModel.lastIndex) preferred = rows.length
+            if (name === "Hyprland (VirtualBox, software)") software = rows.length
+            rows.push({ label: name, original: i })
         }
+        sessions.model = rows
+        sessions.currentIndex = preferred >= 0 ? preferred : software >= 0 ? software : rows.length ? 0 : -1
     }
     component Action: Button {
-        height: 40
+        height: 38
         font.pixelSize: 14
         palette.buttonText: "#e4edf7"
         background: Rectangle {
-            color: parent.hovered || parent.activeFocus ? "#365868" : "#dc1b2635"
-            radius: 13
+            color: parent.hovered || parent.activeFocus ? "#365868" : "#ec101620"
+            radius: height / 2
+            border.color: "#34495d"
         }
     }
-    Text {
-        anchors { left: parent.left; top: parent.top; margins: 26 }
-        text: "ARCH   /   HYPRLAND"
-        font { pixelSize: 13; letterSpacing: 2; bold: true }
-        color: "#6ce1ca"
-    }
-    Rectangle {
-        anchors.centerIn: parent
-        width: Math.min(396, parent.width - 32)
-        height: form.height + 48
-        color: "#e8101620"
+    component Island: Rectangle {
+        color: "#f0101620"
+        radius: height / 2
         border.color: "#435364"
-        radius: 26
-        Column {
-            id: form
+    }
+    component Selector: ComboBox {
+        height: 42
+        font.pixelSize: 14
+        enabled: !root.busy
+        palette.text: "#e4edf7"
+        palette.buttonText: "#e4edf7"
+        palette.window: "#1b2635"
+        palette.base: "#1b2635"
+        palette.highlight: "#365868"
+        indicator: Text {
+            x: parent.width - 30
+            anchors.verticalCenter: parent.verticalCenter
+            text: "▾"
+            color: "#6ce1ca"
+            font.pixelSize: 18
+        }
+        background: Island { border.color: parent.activeFocus ? "#6ce1ca" : "#435364" }
+    }
+    Island {
+        anchors { left: parent.left; top: parent.top; margins: 22 }
+        width: 168
+        height: 38
+        Text {
             anchors.centerIn: parent
-            width: parent.width - 56
-            spacing: 10
-            Text {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: Qt.formatTime(root.now, "HH:mm")
+            text: "ARCH   /   HYPRLAND"
+            font { pixelSize: 11; letterSpacing: 1.5; bold: true }
+            color: "#6ce1ca"
+        }
+    }
+    Selector {
+        id: sessions
+        anchors { right: parent.right; top: parent.top; margins: 20 }
+        width: Math.min(310, root.width - 224)
+        textRole: "label"
+        valueRole: "original"
+        Accessible.name: "Сессия"
+        contentItem: Text {
+            leftPadding: 14
+            rightPadding: 32
+            verticalAlignment: Text.AlignVCenter
+            elide: Text.ElideRight
+            color: "#e4edf7"
+            text: sessions.currentIndex < 0 ? "Нет доступных сессий" : sessions.currentText
+        }
+    }
+    Column {
+        anchors.centerIn: parent
+        width: Math.min(350, root.width - 40)
+        spacing: 12
+        Text {
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: Qt.formatTime(root.now, "HH:mm")
+            color: "#f4f8ff"
+            font { pixelSize: Math.min(96, root.height * 0.13); weight: Font.Light; family: "Noto Sans" }
+        }
+        Text {
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: root.now.toLocaleDateString(Qt.locale("ru_RU"), "dddd, d MMMM")
+            color: "#87f0db"
+            font { pixelSize: 17; letterSpacing: 0.6 }
+            bottomPadding: 18
+        }
+        Selector {
+            id: user
+            width: parent.width
+            height: 48
+            editable: true
+            model: userModel
+            textRole: "name"
+            contentItem: TextField {
+                text: user.editText
+                placeholderText: "Пользователь"
+                placeholderTextColor: "#aebfd0"
                 color: "#e4edf7"
-                font { pixelSize: 62; weight: Font.Light }
-            }
-            Text {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: root.now.toLocaleDateString(Qt.locale("ru_RU"), "dddd, d MMMM")
-                color: "#6ce1ca"
+                leftPadding: 15
+                rightPadding: 32
+                background: null
+                verticalAlignment: Text.AlignVCenter
                 font.pixelSize: 16
-                bottomPadding: 12
+                selectByMouse: true
             }
-            ComboBox {
-                id: user
-                width: parent.width
-                height: 44
-                editable: true
-                enabled: !root.busy
-                model: userModel
-                textRole: "name"
-                palette.text: "#e4edf7"
-                palette.buttonText: "#e4edf7"
-                palette.window: "#1b2635"
-                palette.base: "#1b2635"
-                background: Rectangle {
-                    radius: 14
-                    color: "#1b2635"
-                    border.color: user.activeFocus ? "#6ce1ca" : "#34495d"
-                }
-                onEditTextChanged: if (password) password.clear()
-                onAccepted: password.forceActiveFocus()
-                onActivated: password.forceActiveFocus()
-                Accessible.name: "Пользователь"
-            }
-            Field {
+            onEditTextChanged: if (password) password.clear()
+            onAccepted: password.forceActiveFocus()
+            onActivated: password.forceActiveFocus()
+            Accessible.name: "Пользователь"
+        }
+        Island {
+            height: 54
+            width: parent.width
+            border.color: password.activeFocus ? "#6ce1ca" : "#435364"
+            TextField {
                 id: password
+                anchors { left: parent.left; right: submit.left; verticalCenter: parent.verticalCenter }
                 echoMode: TextInput.Password
+                font.pixelSize: 16
+                leftPadding: 20
+                color: "#e4edf7"
+                placeholderTextColor: "#aebfd0"
+                readOnly: root.busy
+                background: null
                 placeholderText: "Пароль"
                 onAccepted: root.login()
             }
-            ComboBox {
-                id: sessions
-                width: parent.width
-                height: 40
-                model: sessionModel
-                textRole: "name"
-                currentIndex: Math.max(0, sessionModel.lastIndex)
-                palette.buttonText: "#d8e6f4"
-                palette.text: "#d8e6f4"
-                palette.window: "#1b2635"
-                palette.base: "#1b2635"
-                background: Rectangle { radius: 13; color: "#1b2635" }
-            }
             Button {
-                width: parent.width
-                height: 44
+                id: submit
+                anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter }
+                height: 42
+                width: 90
                 enabled: !root.busy && user.editText.trim().length > 0 && sessions.currentIndex >= 0
                 text: "Войти"
-                font { bold: true; pixelSize: 16 }
+                font { bold: true; pixelSize: 14 }
                 palette.buttonText: "#101620"
                 background: Rectangle {
                     color: parent.hovered || parent.activeFocus ? "#94f5df" : "#6ce1ca"
-                    radius: 14
+                    radius: 21
                 }
                 onClicked: root.login()
             }
-            Text { id: message; height: 18; color: "#ff9aab"; font.pixelSize: 13 }
         }
+        Text { id: message; anchors.horizontalCenter: parent.horizontalCenter; height: 18; color: "#ff9aab"; font.pixelSize: 13 }
     }
     Row {
         anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter; bottomMargin: 14 }
@@ -163,6 +209,7 @@ Rectangle {
         Action { visible: sddm.canPowerOff; text: "Выключить"; onClicked: sddm.powerOff() }
     }
     Component.onCompleted: {
+        refreshSessions()
         const previous = user.find(userModel.lastUser || "", Qt.MatchExactly)
         user.currentIndex = previous >= 0 ? previous : (user.count ? 0 : -1)
         if (user.currentIndex >= 0) user.editText = user.textAt(user.currentIndex)

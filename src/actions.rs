@@ -92,9 +92,25 @@ pub fn screenshot(area: bool) -> Result<()> {
 }
 
 pub fn pager() -> Result<()> {
-    let mut less = Command::new("less").stdin(Stdio::piped()).spawn()?;
-    let result = less.stdin.take().unwrap().write_all(GUIDE.as_bytes());
-    less.wait()?;
+    let mut pager = if available("less") {
+        Command::new("less")
+    } else {
+        let mut editor = Command::new("nvim");
+        editor.args([
+            "--clean",
+            "-R",
+            "-n",
+            "-c",
+            "setlocal filetype=markdown wrap linebreak",
+            "-c",
+            "nnoremap <silent> q :qa!<CR>",
+            "-",
+        ]);
+        editor
+    };
+    let mut child = pager.stdin(Stdio::piped()).spawn()?;
+    let result = child.stdin.take().unwrap().write_all(GUIDE.as_bytes());
+    child.wait()?;
     if let Err(error) = result {
         if error.kind() != std::io::ErrorKind::BrokenPipe {
             return Err(error.into());

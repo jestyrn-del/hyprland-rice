@@ -187,7 +187,7 @@ env LIBGL_ALWAYS_SOFTWARE=1 "$HOME/hyprland-rice/scripts/start-canvas"
 ```sh
 sudo ./scripts/install-sddm-profiles
 ```
-Завершите текущую графическую сессию и выберите 01 Hyprland Canvas (VirtualBox, software).
+Завершите текущую графическую сессию и выберите Hyprland (VirtualBox, software).
 
 ## Экспериментальный плагин Canvas
 
@@ -202,7 +202,7 @@ make -B -C plugins/canvas
 sudo ./scripts/install-sddm-profiles
 ```
 
-После входа в **01 Hyprland Canvas (VirtualBox, software)** проверьте `hyprctl plugin list` и `hyprctl getoption general:layout` (rice-canvas). Classic остаётся отдельной сессией. SDDM обычно запоминает последнюю выбранную сессию; начальный выбор зависит от темы и состояния SDDM. Обновив Hyprland, пересоберите плагин под его ABI. Для временного возврата к ленте из TTY: `env RICE_DISABLE_PLUGIN=1 LIBGL_ALWAYS_SOFTWARE=1 ~/hyprland-rice/scripts/start-canvas`.
+После входа в **Hyprland (VirtualBox, software)** проверьте `hyprctl plugin list` и `hyprctl getoption general:layout` (rice-canvas). Classic остаётся отдельной сессией. SDDM обычно запоминает последнюю выбранную сессию; начальный выбор зависит от темы и состояния SDDM. Обновив Hyprland, пересоберите плагин под его ABI. Для временного возврата к ленте из TTY: `env RICE_DISABLE_PLUGIN=1 LIBGL_ALWAYS_SOFTWARE=1 ~/hyprland-rice/scripts/start-canvas`.
 
 Команда `hyprctl plugin list` должна показать версию 0.3, а `hyprctl getoption general:layout` — `rice-canvas`. Если видите `scrolling`, работает запасная лента без зума.
 
