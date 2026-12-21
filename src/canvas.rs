@@ -44,12 +44,35 @@ fn status() -> Result<()> {
             }
         }
     }
-    let layout = if plugin().is_some() {
-        "Hyprland / rice-canvas"
+    for key in [
+        "DESKTOP_SESSION",
+        "RICE_SDDM_PROFILE",
+        "RICE_LAYOUT",
+        "RICE_CONFIG",
+    ] {
+        println!("{key} = {}", env::var(key).unwrap_or_else(|_| "—".into()));
+    }
+    println!(
+        "Файл плагина — {}",
+        plugin().map_or_else(
+            || "отсутствует или отключён".into(),
+            |p| p.display().to_string()
+        )
+    );
+    let entry = "/usr/share/wayland-sessions/01-hyprland-rice-canvas.desktop";
+    let launcher = "/usr/local/bin/hyprland-rice-canvas";
+    if std::fs::read_to_string(entry).as_deref().ok()
+        != Some(include_str!(
+            "../system/sddm/01-hyprland-rice-canvas.desktop"
+        ))
+        || std::fs::read_to_string(launcher).as_deref().ok()
+            != Some(include_str!("../system/sddm/hyprland-rice-canvas"))
+        || !crate::available(launcher)
+    {
+        println!("Профиль SDDM отсутствует или отличается от сборки. Из корня проекта выполните sudo ./scripts/install-sddm-profiles");
     } else {
-        "Hyprland / scrolling (без зума)"
-    };
-    println!("Следующий вход «01 Hyprland Canvas» — {layout} + Waybar");
+        println!("Профиль SDDM «01 Hyprland Canvas» установлен");
+    }
     Ok(())
 }
 

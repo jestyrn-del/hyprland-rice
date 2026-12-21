@@ -46,11 +46,13 @@ fn sddm_launches_rust_with_selected_shell_and_verified_config() {
             .env("XDG_RUNTIME_DIR", &home);
         cmd
     };
-    let login = || {
-        let mut cmd = command("system/sddm/hyprland-rice-software");
-        cmd.arg("--canvas");
-        cmd
-    };
+    let entry = include_str!("../system/sddm/01-hyprland-rice-canvas.desktop");
+    let launcher = entry
+        .lines()
+        .find_map(|line| line.strip_prefix("Exec=/usr/local/bin/"))
+        .unwrap();
+    assert_eq!(launcher, "hyprland-rice-canvas");
+    let login = || command(&format!("system/sddm/{launcher}"));
     fs::create_dir_all(home.join(".config/rice")).unwrap();
     fs::write(home.join(".config/rice/canvas-session"), "obsolete").unwrap();
     executable(
@@ -67,6 +69,7 @@ echo "$3" > "$HOME/checked"
         &bin.join("start-hyprland"),
         r#"
 test "$1" = --
+test "$RICE_SDDM_PROFILE" = canvas
 test "$2" = -c
 read -r checked < "$HOME/checked"
 test "$3" = "$checked"

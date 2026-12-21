@@ -15,6 +15,7 @@ cargo build --release --locked
 make -C plugins/canvas test
 make -B -C plugins/canvas
 ./target/release/rice check canvas
+sudo ./scripts/install-sddm-profiles
 ./target/release/rice canvas status
 ```
 
