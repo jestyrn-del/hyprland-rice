@@ -5,13 +5,16 @@ pub const MONITOR: (u16, u16, u16) = (1920, 1080, 60);
 pub const NIRI_OUTPUT: &str = "Virtual-1";
 pub const SCALE: f32 = 1.0;
 pub const KEYMAP: &str = "us,ru";
-pub const GAP: u8 = 8;
-pub const RADIUS: u8 = 10;
+pub const GAP: u8 = 10;
+pub const RADIUS: u8 = 14;
 pub const BORDER: u8 = 2;
-pub const INACTIVE: &str = "45475a";
-pub const ACCENT: &str = "89b4fa";
+pub const BACKGROUND: &str = "101620";
+pub const SURFACE: &str = "1b2635";
+pub const TEXT: &str = "e4edf7";
+pub const INACTIVE: &str = "34495d";
+pub const ACCENT: &str = "6ce1ca";
 pub const BAR_POSITION: &str = "top";
-pub const BAR_HEIGHT: u8 = 36;
+pub const BAR_HEIGHT: u8 = 38;
 pub const CLIPBOARD_HISTORY: bool = true; // В VirtualBox по умолчанию выключена.
 
 pub const PACKAGES: &[&str] = &[
@@ -27,6 +30,18 @@ pub const PACKAGES: &[&str] = &[
     "yazi",
     "firefox",
     "ttf-dejavu",
+    "ttf-jetbrains-mono-nerd",
+    "noto-fonts",
+    "noto-fonts-emoji",
+    "papirus-icon-theme",
+    "waybar",
+    "rofi",
+    "swaync",
+    "hyprlock",
+    "pavucontrol",
+    "networkmanager",
+    "blueman",
+    "bluez",
     "wl-clipboard",
     "cliphist",
     "pipewire-pulse",
@@ -34,27 +49,31 @@ pub const PACKAGES: &[&str] = &[
     "less",
 ];
 
+pub const DEV_PACKAGES: &[&str] = &[
+    "nodejs",
+    "npm",
+    "typescript",
+    "typescript-language-server",
+    "dotnet-sdk",
+    "rust-analyzer",
+    "ripgrep",
+    "fd",
+];
+
 // Модификатор Super добавляется автоматически. Каждый аргумент передаётся отдельно.
 pub const LAUNCH: &[(&str, &[&str])] = &[
     (
         "Return",
-        &[
-            "kitty",
-            "--class",
-            "rice-terminal",
-            "--start-as",
-            "normal",
-            "-o",
-            "shell=fish",
-        ],
+        &["kitty", "--class", "rice-terminal", "--start-as", "normal"],
     ),
-    ("Shift+Return", &["kitty", "-o", "shell=fish"]),
+    ("Shift+Return", &["kitty"]),
     ("N", &["kitty", "nvim"]),
-    ("B", &["firefox"]),
+    ("B", &["rice", "browser"]),
     ("E", &["kitty", "yazi"]),
     ("R", &["monolith-bar", "msg", "launcher"]),
     ("Shift+R", &["monolith-bar", "msg", "windows"]),
     ("D", &["monolith-bar", "msg", "hub"]),
+    ("Shift+N", &["monolith-bar", "msg", "page", "sidebar"]),
     ("S", &["monolith-bar", "msg", "settings"]),
     ("V", &["monolith-bar", "msg", "clipboard"]),
     ("L", &["monolith-bar", "msg", "lock"]),

@@ -1,22 +1,50 @@
+@define-color base #101620;
+@define-color panel #1b2635;
+@define-color ink #e4edf7;
+@define-color muted #9cacc1;
+@define-color accent #6ce1ca;
+@define-color warn #ff9aab;
+
 * {
-    font-family: "DejaVu Sans", sans-serif;
+    font-family: "Noto Sans", "JetBrainsMono Nerd Font", "DejaVu Sans", sans-serif;
     font-size: 13px;
+    font-weight: 600;
+    min-height: 0;
 }
-window#waybar {
-    background: #1e1e2e;
-    color: #cdd6f4;
+window#waybar { background: transparent; color: @ink; }
+.modules-left, .modules-center, .modules-right {
+    background: @base;
+    border: 1px solid #29394b;
+    border-radius: 14px;
+    padding: 3px;
 }
-#workspaces button {
-    padding: 0 8px;
-    color: #cdd6f4;
-    border-bottom: 2px solid transparent;
+#custom-launcher, #custom-controls, #custom-notifications {
+    font-family: "JetBrainsMono Nerd Font", monospace;
+    font-size: 17px;
 }
-#workspaces button.empty { color: #9399b2; }
-#workspaces button.active {
-    color: #89b4fa;
-    border-bottom-color: #89b4fa;
+#custom-launcher, #custom-controls, #custom-notifications, #workspaces button,
+#clock, #network, #pulseaudio, #language {
+    padding: 0 10px;
+    border: 0;
+    border-radius: 10px;
+    color: @ink;
 }
-#custom-launcher, #language, #pulseaudio { padding: 0 8px; }
-#custom-launcher { color: #89b4fa; }
-#pulseaudio.muted { color: #9399b2; }
-#clock { padding: 0 12px; }
+#custom-launcher { background: @accent; color: @base; padding: 0 14px 0 11px; }
+#workspaces { margin: 0 3px; }
+#workspaces button { background: transparent; box-shadow: none; }
+#workspaces button.empty, #window, #pulseaudio.muted { color: @muted; }
+#workspaces button.active, #custom-controls { background: @panel; color: @accent; }
+#window { margin: 0 12px 0 8px; }
+#clock { padding: 0 16px; }
+#language { color: #a7bfff; }
+#custom-notifications.notification { color: @accent; }
+#network.disconnected, #workspaces button.urgent { color: @warn; }
+#workspaces button:hover, #network:hover, #pulseaudio:hover, #language:hover,
+#custom-notifications:hover, #custom-controls:hover, #clock:hover {
+    background: #29394b;
+    color: @ink;
+    box-shadow: none;
+    text-shadow: none;
+}
+tooltip { background: @base; border: 1px solid #34495d; border-radius: 12px; }
+tooltip label { color: @ink; padding: 6px; }

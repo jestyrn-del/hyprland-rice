@@ -1,32 +1,70 @@
 {
     "layer": "top",
     "position": "top",
-    "modules-left": ["custom/launcher", "hyprland/workspaces"],
-    "modules-right": ["hyprland/language", "pulseaudio", "clock"],
+    "height": 38,
+    "margin": "8 12 0 12",
+    "spacing": 4,
+    "modules-left": ["custom/launcher", "hyprland/workspaces", "hyprland/window"],
+    "modules-center": ["clock"],
+    "modules-right": ["hyprland/language", "network", "pulseaudio", "custom/notifications", "custom/controls"],
     "custom/launcher": {
-        "format": "Приложения",
-        "tooltip": false,
-        "on-click": "rofi -modes drun,window -show drun"
+        "format": "",
+        "tooltip-format": "Приложения  ·  Super + R",
+        "on-click": "rofi -config \"${RICE_CONFIG:-$HOME/.config}/rofi/config.rasi\" -sidebar-mode -show drun",
+        "on-click-right": "rofi -config \"${RICE_CONFIG:-$HOME/.config}/rofi/config.rasi\" -sidebar-mode -show window"
     },
     "hyprland/workspaces": {
         "format": "{name}",
         "on-click": "activate",
         "sort-by-number": true
     },
+    "hyprland/window": { "max-length": 36, "icon": true, "icon-size": 17 },
+    "clock": {
+        "format": "{:%a, %d %b   ·   %H:%M}",
+        "format-alt": "{:%d.%m.%Y   ·   %H:%M:%S}",
+        "interval": 1,
+        "tooltip-format": "<tt>{calendar}</tt>",
+        "calendar": { "format": { "today": "<b><u>{}</u></b>" } }
+    },
     "hyprland/language": {
         "format": "{shortDescription}",
         "format-en": "EN",
-        "format-ru": "RU"
+        "format-ru": "RU",
+        "on-click": "hyprctl switchxkblayout all next"
+    },
+    "network": {
+        "format-wifi": "   {signalStrength}%",
+        "format-ethernet": "󰈀  LAN",
+        "format-disconnected": "󰖪  Нет сети",
+        "tooltip-format": "{ifname}  ·  {ipaddr}",
+        "tooltip-format-wifi": "{essid}  ·  {ipaddr}",
+        "on-click": "kitty nmtui"
     },
     "pulseaudio": {
-        "format": "Звук {volume}%",
-        "format-muted": "Звук выкл.",
-        "scroll-step": 5,
+        "format": "{icon}  {volume}%",
+        "format-icons": ["", "", ""],
+        "format-muted": "󰖁  Тихо",
+        "scroll-step": 4,
         "max-volume": 100,
-        "on-click": "pactl set-sink-mute @DEFAULT_SINK@ toggle"
+        "on-click": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
+        "on-click-right": "pavucontrol"
     },
-    "clock": {
-        "format": "{:%H:%M}",
-        "tooltip-format": "{:%d.%m.%Y}"
+    "custom/notifications": {
+        "exec": "swaync-client -swb",
+        "return-type": "json",
+        "format": "{icon} {}",
+        "format-icons": {
+            "notification": "󱅫", "none": "󰂚", "dnd-notification": "󰂛", "dnd-none": "󰂛",
+            "inhibited-notification": "󱅫", "inhibited-none": "󰂚",
+            "dnd-inhibited-notification": "󰂛", "dnd-inhibited-none": "󰂛"
+        },
+        "restart-interval": 5,
+        "on-click": "swaync-client -t",
+        "on-click-right": "swaync-client -d"
+    },
+    "custom/controls": {
+        "format": "󰒓",
+        "tooltip-format": "Управление  ·  Super + D",
+        "on-click": "if command -v rice >/dev/null; then rice controls; else swaync-client -t; fi"
     }
 }

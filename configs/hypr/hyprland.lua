@@ -1,5 +1,6 @@
 -- Personal Hyprland Rice · Hyprland 0.56.2
 local canvas = os.getenv("RICE_LAYOUT") == "canvas"
+local effects = os.getenv("LIBGL_ALWAYS_SOFTWARE") ~= "1"
 
 local plugin = canvas and os.getenv("RICE_CANVAS_PLUGIN")
 if plugin then hl.plugin.load(plugin) end
@@ -31,17 +32,21 @@ hl.monitor({
 hl.config({
     general = {
         layout = plugin and "rice-canvas" or canvas and "scrolling" or "dwindle",
-        gaps_in = 4,
-        gaps_out = 8,
+        gaps_in = 5,
+        gaps_out = 10,
         border_size = 2,
         col = {
-            active_border = "rgba(89b4faff)",
-            inactive_border = "rgba(45475aff)",
+            active_border = "rgba(6ce1caff)",
+            inactive_border = "rgba(34495dff)",
         },
         resize_on_border = true,
     },
+    misc = { disable_hyprland_logo = true, background_color = 0xff101620 },
+    animations = { enabled = effects },
     decoration = {
-        rounding = 8,
+        rounding = 14,
+        shadow = { enabled = effects, range = 14, render_power = 3, color = 0x66060b10 },
+        blur = { enabled = effects, size = 3, passes = 1 },
         active_opacity = 1.0,
         inactive_opacity = 1.0,
     },
@@ -65,8 +70,14 @@ hl.window_rule({
 hl.bind("SUPER + Return", hl.dsp.exec_cmd("kitty --class rice-terminal --start-as normal -o shell=fish"))
 hl.bind("SUPER + SHIFT + Return", hl.dsp.exec_cmd("kitty -o shell=fish"))
 hl.bind("SUPER + N", hl.dsp.exec_cmd("kitty nvim"))
-hl.bind("SUPER + R", hl.dsp.exec_cmd("rofi -modes drun,window -show drun"))
-hl.bind("SUPER + SHIFT + R", hl.dsp.exec_cmd("rofi -modes drun,window -show window"))
+local rofi = os.getenv("RICE_CONFIG") and [[rofi -config "$RICE_CONFIG/rofi/config.rasi" ]] or "rofi "
+rofi = rofi .. "-modes drun,window -sidebar-mode -show "
+hl.bind("SUPER + R", hl.dsp.exec_cmd(rofi .. "drun"))
+hl.bind("SUPER + SHIFT + R", hl.dsp.exec_cmd(rofi .. "window"))
+hl.bind("SUPER + D", hl.dsp.exec_cmd("if command -v rice >/dev/null; then rice controls; else swaync-client -t; fi"))
+hl.bind("SUPER + SHIFT + N", hl.dsp.exec_cmd("swaync-client -t"))
+hl.bind("SUPER + B", hl.dsp.exec_cmd("if command -v rice >/dev/null; then rice browser; elif command -v zen-browser >/dev/null; then zen-browser; else firefox; fi"))
+hl.bind("SUPER + E", hl.dsp.exec_cmd("kitty yazi"))
 hl.bind("SUPER + L", hl.dsp.exec_cmd("hyprlock"))
 hl.bind("SUPER + K", hl.dsp.window.close())
 if canvas then
@@ -84,11 +95,13 @@ if canvas then
             internal = state, client = state, action = "set", layout_aware = false,
         }))
     end
-    hl.bind("SUPER + E", hl.dsp.exec_cmd("kitty yazi"))
-    hl.bind("SUPER + B", hl.dsp.exec_cmd("firefox"))
     hl.on("hyprland.start", function()
-        hl.exec_cmd('waybar -c "$RICE_ROOT/configs/waybar/canvas.jsonc" -s "$RICE_ROOT/configs/waybar/style.css"')
-        hl.exec_cmd('mako -c "$RICE_ROOT/configs/mako/config"')
+        hl.exec_cmd('env RICE_CONFIG="$RICE_ROOT/configs" waybar -c "$RICE_ROOT/configs/waybar/canvas.jsonc" -s "$RICE_ROOT/configs/waybar/style.css"')
+        hl.exec_cmd([[if command -v swaync >/dev/null; then
+            exec swaync -c "$RICE_ROOT/configs/swaync/config.json" -s "$RICE_ROOT/configs/swaync/style.css"
+        else
+            exec mako -c "$RICE_ROOT/configs/mako/config"
+        fi]])
     end)
 else
     hl.bind("SUPER + J", hl.dsp.layout("togglesplit"))

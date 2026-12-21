@@ -3,7 +3,7 @@ use std::collections::HashSet;
 use std::fmt::Write;
 
 pub fn validate() -> Result<()> {
-    for color in [ACCENT, INACTIVE] {
+    for color in [ACCENT, INACTIVE, BACKGROUND, SURFACE, TEXT] {
         if color.len() != 6 || !color.bytes().all(|c| c.is_ascii_hexdigit()) {
             return Err(format!("Ожидается цвет RRGGBB, получено {color}").into());
         }
@@ -48,7 +48,8 @@ pub fn render(desktop: Desktop) -> String {
 fn hyprland(mode: &str) -> String {
     let inner = GAP / 2;
     let mut out = format!(
-        r#"hl.monitor({{ output = "", mode = "{mode}", position = "auto", scale = {SCALE} }})
+        r#"local effects = os.getenv("LIBGL_ALWAYS_SOFTWARE") ~= "1"
+hl.monitor({{ output = "", mode = "{mode}", position = "auto", scale = {SCALE} }})
 hl.config({{
     general = {{
         layout = "scrolling", gaps_in = {inner}, gaps_out = {GAP},
@@ -56,9 +57,18 @@ hl.config({{
         col = {{ active_border = "rgba({ACCENT}ff)", inactive_border = "rgba({INACTIVE}ff)" }},
     }},
     input = {{ follow_mouse = 0, kb_layout = "{KEYMAP}", kb_options = "grp:win_space_toggle" }},
-    decoration = {{ rounding = {RADIUS} }},
+    misc = {{ disable_hyprland_logo = true, background_color = 0xff{BACKGROUND} }},
+    decoration = {{
+        rounding = {RADIUS}, rounding_power = 2,
+        shadow = {{ enabled = effects, range = 14, render_power = 3, color = 0x66060b10 }},
+        blur = {{ enabled = effects, size = 3, passes = 1 }},
+    }},
+    animations = {{ enabled = effects }},
     scrolling = {{ column_width = 0.5, fullscreen_on_one_column = false }},
 }})
+hl.curve("riceEase", {{ type = "bezier", points = {{ {{0.2, 0.8}}, {{0.25, 1}} }} }})
+hl.animation({{ leaf = "windows", enabled = effects, speed = 3, bezier = "riceEase" }})
+hl.animation({{ leaf = "layers", enabled = effects, speed = 2, bezier = "riceEase", style = "fade" }})
 hl.window_rule({{ name = "compact-terminal", match = {{ class = "^rice-terminal$" }},
     float = true, center = true, size = "monitor_w*0.55 monitor_h*0.60" }})
 hl.window_rule({{ name = "suppress-maximize", match = {{ class = ".*" }}, suppress_event = "maximize" }})
@@ -124,6 +134,7 @@ input {{
     }}
 }}
 layout {{
+    background-color "#{BACKGROUND}"
     gaps {GAP}
     default-column-width {{ proportion 0.5; }}
     focus-ring {{ off; }}

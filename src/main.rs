@@ -1,6 +1,8 @@
 mod actions;
 mod config;
 mod profile;
+mod theme;
+mod waybar;
 
 use std::env;
 use std::fs;
@@ -11,10 +13,49 @@ use std::str::FromStr;
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 const GUIDE: &str = include_str!("../GUIDE.md");
-const USAGE: &str = "rice packages [--apply] | doctor | guide | style
+const USAGE: &str = "rice packages [dev] [--apply] | doctor [--waybar] | guide | style
+rice browser | controls | zen КАТАЛОГ_ПРОФИЛЯ
 rice render НОВАЯ_ПАПКА
 rice check hyprland|niri
-rice start hyprland|niri [--software|--gpu]";
+rice start hyprland|niri [--software|--gpu] [--waybar]";
+
+struct Session {
+    software: bool,
+    waybar: bool,
+}
+
+impl Session {
+    fn parse(desktop: Desktop, flags: &[&str]) -> Result<Self> {
+        let mut software = None;
+        let mut waybar = false;
+        for flag in flags {
+            match *flag {
+                "--waybar" if desktop == Desktop::Hyprland && !waybar => waybar = true,
+                "--gpu" | "--software" if software.is_none() => {
+                    software = Some(*flag == "--software")
+                }
+                _ => {
+                    return Err(format!(
+                        "Недопустимый параметр сессии {flag}. Waybar доступен в Hyprland."
+                    )
+                    .into())
+                }
+            }
+        }
+        Ok(Self {
+            software: software.unwrap_or(profile::SOFTWARE_RENDERING),
+            waybar,
+        })
+    }
+
+    fn programs(&self) -> &'static [&'static str] {
+        if self.waybar {
+            &["waybar", "rofi", "swaync", "swaync-client", "hyprlock"]
+        } else {
+            &["monolith-bar"]
+        }
+    }
+}
 
 #[derive(Clone, Copy, PartialEq)]
 enum Desktop {
@@ -57,15 +98,22 @@ impl Desktop {
         Ok(())
     }
 
-    fn start(self, path: &Path, software: bool) -> Result<()> {
+    fn start(self, path: &Path, session: Session) -> Result<()> {
         let (program, flag, desktop) = match self {
             Self::Hyprland => ("start-hyprland", "--", "Hyprland"),
             Self::Niri => ("niri", "--session", "niri"),
         };
         let mut cmd = Command::new(program);
+        let apps = path.parent().unwrap().join("apps");
+        theme::write(&apps)?;
+        theme::session(&mut cmd, &apps);
+        cmd.env(
+            "RICE_SHELL",
+            if session.waybar { "waybar" } else { "monolith" },
+        );
         cmd.env("XDG_CURRENT_DESKTOP", desktop)
             .env("XDG_SESSION_TYPE", "wayland");
-        if software {
+        if session.software {
             cmd.env("LIBGL_ALWAYS_SOFTWARE", "1");
         } else {
             cmd.env_remove("LIBGL_ALWAYS_SOFTWARE");
@@ -82,24 +130,54 @@ fn available(program: &str) -> bool {
     })
 }
 
-fn doctor() -> Result<()> {
+fn doctor(session: Session) -> Result<()> {
     let mut missing = false;
     let mut programs = std::collections::BTreeSet::from([
         "Hyprland",
         "start-hyprland",
-        "niri",
-        "monolith-bar",
         "kitty",
         "fish",
         "less",
         "wl-paste",
         "cliphist",
     ]);
+    programs.extend(session.programs());
+    if session.waybar {
+        programs.extend([
+            "wpctl",
+            "pavucontrol",
+            "blueman-manager",
+            "nmtui",
+            "wl-copy",
+        ]);
+    } else {
+        programs.insert("niri");
+    }
     for &(_, command) in profile::LAUNCH {
+        if session.waybar && command[0] == "monolith-bar" {
+            continue;
+        }
         programs.insert(command[0]);
         if let ["kitty", app] = command {
             programs.insert(app);
         }
+    }
+    for name in ["typescript-language-server", "rust-analyzer", "csharp-ls"] {
+        let found = available(name)
+            || (name == "csharp-ls"
+                && env::var_os("HOME").is_some_and(|home| {
+                    PathBuf::from(home)
+                        .join(".dotnet/tools/csharp-ls")
+                        .is_file()
+                }));
+        println!(
+            "{name:28} {}",
+            if found {
+                "OK"
+            } else {
+                "опционально · см. rice guide"
+            }
+        );
     }
     for name in programs {
         let found = available(name);
@@ -114,7 +192,7 @@ fn doctor() -> Result<()> {
         );
     }
     if missing {
-        return Err("Проверьте пакеты и установку Monolith. См. rice guide".into());
+        return Err("Проверьте отсутствующие программы. См. rice guide".into());
     }
     Ok(())
 }
@@ -122,6 +200,8 @@ fn doctor() -> Result<()> {
 fn render(dir: &Path) -> Result<()> {
     fs::create_dir(dir)?;
     let result = (|| -> Result<()> {
+        theme::write(&dir.join("apps"))?;
+        fs::write(dir.join("rice-waybar.desktop"), "[Desktop Entry]\nType=Application\nName=Rice · Hyprland + Waybar\nDesktopNames=Hyprland\nExec=/usr/local/bin/rice start hyprland --waybar\n")?;
         for (desktop, label, name) in [
             (Desktop::Hyprland, "Hyprland", "hyprland"),
             (Desktop::Niri, "niri", "niri"),
@@ -138,7 +218,7 @@ fn render(dir: &Path) -> Result<()> {
     result
 }
 
-fn session(desktop: Desktop, start: Option<bool>) -> Result<()> {
+fn session(desktop: Desktop, start: Option<Session>) -> Result<()> {
     let runtime = PathBuf::from(
         env::var_os("XDG_RUNTIME_DIR")
             .ok_or("Войдите в TTY обычным пользователем без sudo. Отсутствует XDG_RUNTIME_DIR")?,
@@ -146,11 +226,11 @@ fn session(desktop: Desktop, start: Option<bool>) -> Result<()> {
     if !runtime.is_absolute() || !runtime.is_dir() {
         return Err("Проверьте XDG_RUNTIME_DIR".into());
     }
-    if start.is_some() {
+    if let Some(options) = &start {
         if env::var_os("WAYLAND_DISPLAY").is_some() || env::var_os("DISPLAY").is_some() {
             return Err("Запускайте основную сессию из TTY или SDDM".into());
         }
-        for program in ["monolith-bar", "kitty", "fish"] {
+        for program in options.programs().iter().chain(["kitty", "fish"].iter()) {
             if !available(program) {
                 return Err(format!("Не найден {program}. См. rice guide").into());
             }
@@ -165,8 +245,8 @@ fn session(desktop: Desktop, start: Option<bool>) -> Result<()> {
     fs::write(&path, config::render(desktop))?;
     desktop.verify(&path)?;
     // The compositor may reopen the file on reload. logind clears the runtime directory.
-    if let Some(software) = start {
-        return desktop.start(&path, software);
+    if let Some(options) = start {
+        return desktop.start(&path, options);
     }
     fs::remove_file(path)?;
     fs::remove_dir(dir)?;
@@ -188,8 +268,19 @@ fn run() -> Result<()> {
     match args.as_slice() {
         [] | ["-h" | "--help"] => println!("{USAGE}"),
         ["guide"] => print!("{GUIDE}"),
-        ["packages"] => println!("sudo pacman -Syu --needed {}", profile::PACKAGES.join(" ")),
-        ["packages", "--apply"] => {
+        ["packages"]
+        | ["packages", "dev"]
+        | ["packages", "--apply"]
+        | ["packages", "dev", "--apply"] => {
+            let packages = if args.contains(&"dev") {
+                profile::DEV_PACKAGES
+            } else {
+                profile::PACKAGES
+            };
+            if !args.contains(&"--apply") {
+                println!("sudo pacman -Syu --needed {}", packages.join(" "));
+                return Ok(());
+            }
             if !fs::read_to_string("/etc/os-release")?
                 .lines()
                 .any(|line| matches!(line, "ID=arch" | "ID=\"arch\""))
@@ -198,17 +289,22 @@ fn run() -> Result<()> {
             }
             return Err(Command::new("sudo")
                 .args(["pacman", "-Syu", "--needed"])
-                .args(profile::PACKAGES)
+                .args(packages)
                 .exec()
                 .into());
         }
-        ["doctor"] => return doctor(),
+        ["doctor"] | ["doctor", "--waybar"] => {
+            return doctor(Session::parse(Desktop::Hyprland, &args[1..])?)
+        }
+        ["controls"] => return waybar::controls(),
+        ["browser"] => return actions::browser(),
+        ["zen", path] => return theme::zen(Path::new(path)),
         ["style"] => return actions::style(),
         ["render", dir] => return render(Path::new(dir)),
         ["check", name] => return session(name.parse()?, None),
-        ["start", name] => return session(name.parse()?, Some(profile::SOFTWARE_RENDERING)),
-        ["start", name, flag @ ("--software" | "--gpu")] => {
-            return session(name.parse()?, Some(*flag == "--software"))
+        ["start", name, flags @ ..] => {
+            let desktop = name.parse()?;
+            return session(desktop, Some(Session::parse(desktop, flags)?));
         }
         ["shell"] => return actions::shell(),
         ["launch", key] => return actions::launch(key),
@@ -225,4 +321,22 @@ fn main() -> ExitCode {
         return ExitCode::FAILURE;
     }
     ExitCode::SUCCESS
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn waybar_and_monolith_are_exclusive() {
+        let vm = Session::parse(Desktop::Hyprland, &["--software", "--waybar"]).unwrap();
+        assert!(vm.software && vm.programs().contains(&"swaync"));
+        assert!(!vm.programs().contains(&"monolith-bar"));
+        assert_eq!(
+            Session::parse(Desktop::Hyprland, &[]).unwrap().programs(),
+            &["monolith-bar"]
+        );
+        assert!(Session::parse(Desktop::Niri, &["--waybar"]).is_err());
+        assert!(Session::parse(Desktop::Hyprland, &["--gpu", "--software"]).is_err());
+    }
 }

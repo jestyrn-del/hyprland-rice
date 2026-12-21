@@ -1,4 +1,4 @@
-use crate::{profile::*, Result, GUIDE};
+use crate::{available, profile::*, waybar, Result, GUIDE};
 use std::env;
 use std::fs;
 use std::io::Write;
@@ -11,7 +11,32 @@ pub fn launch(key: &str) -> Result<()> {
         .iter()
         .find(|row| row.0 == key)
         .ok_or("Неизвестная клавиша")?;
+    if env::var("RICE_SHELL").as_deref() == Ok("waybar") {
+        if let ["monolith-bar", "msg", action @ ..] = *args {
+            return waybar::action(action);
+        }
+    }
     Err(Command::new(args[0]).args(&args[1..]).exec().into())
+}
+
+pub fn browser() -> Result<()> {
+    for binary in ["zen-browser", "zen"] {
+        if available(binary) {
+            return Err(Command::new(binary).exec().into());
+        }
+    }
+    let app = "app.zen_browser.zen";
+    if available("flatpak")
+        && Command::new("flatpak")
+            .args(["info", app])
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()?
+            .success()
+    {
+        return Err(Command::new("flatpak").args(["run", app]).exec().into());
+    }
+    Err(Command::new("firefox").exec().into())
 }
 
 pub fn help_window() -> Result<()> {
@@ -34,6 +59,15 @@ pub fn style() -> Result<()> {
     for (setting, value) in [
         ("bar.position", format!("\"{BAR_POSITION}\"")),
         ("bar.height", BAR_HEIGHT.to_string()),
+        ("bar.margin", GAP.to_string()),
+        ("bar.clock.hour12", "false".into()),
+        ("bar.clock.weekday", "true".into()),
+        ("theme.mode", "dark".into()),
+        ("theme.radius", RADIUS.to_string()),
+        ("theme.font", "Noto Sans".into()),
+        ("theme.blur", "false".into()),
+        ("notifications.style", "corner".into()),
+        ("notifications.position", "top-right".into()),
     ] {
         if !Command::new("monolith-bar")
             .args(["set", setting, &value])
@@ -77,6 +111,9 @@ pub fn shell() -> Result<()> {
     }
     if use_history(vbox, env::var("RICE_CLIPBOARD_HISTORY").ok().as_deref()) {
         helper(Command::new("wl-paste").args(["--type", "text", "--watch", "cliphist", "store"]));
+    }
+    if env::var("RICE_SHELL").as_deref() == Ok("waybar") {
+        return waybar::shell();
     }
     Err(Command::new("monolith-bar").exec().into())
 }

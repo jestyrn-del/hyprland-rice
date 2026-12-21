@@ -1,0 +1,39 @@
+{
+    "positionX": "right",
+    "positionY": "top",
+    "layer": "overlay",
+    "control-center-layer": "top",
+    "control-center-margin-top": 10,
+    "control-center-margin-bottom": 12,
+    "control-center-margin-right": 12,
+    "control-center-width": 418,
+    "notification-window-width": 396,
+    "notification-grouping": true,
+    "relative-timestamps": true,
+    "keyboard-shortcuts": true,
+    "timeout-low": 4,
+    "timeout": 7,
+    "timeout-critical": 0,
+    "transition-time": 140,
+    "text-empty": "Новых уведомлений нет",
+    "widgets": ["buttons-grid", "volume", "mpris", "title", "dnd", "notifications"],
+    "widget-config": {
+        "buttons-grid": {
+            "buttons-per-row": 3,
+            "actions": [
+                { "label": "Сеть", "command": "kitty nmtui" },
+                { "label": "Bluetooth", "command": "blueman-manager" },
+                { "label": "Звук", "command": "pavucontrol" }
+            ]
+        },
+        "volume": {
+            "label": "Громкость",
+            "show-per-app": true,
+            "show-per-app-label": true,
+            "empty-list-label": "Нет активных источников звука"
+        },
+        "title": { "text": "Уведомления", "button-text": "Очистить", "clear-all-button": true },
+        "dnd": { "text": "Не беспокоить" },
+        "notifications": { "vexpand": true }
+    }
+}

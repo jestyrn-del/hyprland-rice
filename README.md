@@ -1,8 +1,8 @@
 # Personal Hyprland Rice
 
-## Arch Rice · Monolith
+## Arch Rice · Waybar и Monolith
 
-[Руководство по установке и работе](GUIDE.md) описывает две сессии с общей оболочкой Monolith, проверку из TTY и добавление в SDDM. Профиль хранится в [src/profile.rs](src/profile.rs). Для сборки выполните `cargo build --release --locked`. Команда `target/release/rice guide` открывает руководство в терминале.
+[Руководство по установке и работе](GUIDE.md) описывает Hyprland с Waybar, Rofi и SwayNC, а также Hyprland и niri с Monolith. В нём есть установка Zen, настройка Neovim для React, C# и Rust, проверка из TTY и добавление профилей в SDDM. Профиль хранится в [src/profile.rs](src/profile.rs). Для сборки выполните `cargo build --release --locked`. Команда `target/release/rice guide` открывает руководство в терминале.
 
 ## Классические профили и Canvas
 
@@ -83,8 +83,8 @@ ln -sT "$PWD/configs/fish/functions/n.fish" "$config_dir/fish/functions/n.fish"
 
 | Группа | Прямые цели установки | Когда выбрать |
 | --- | --- | --- |
-| `base` | hyprland, kitty, fish, neovim, ttf-dejavu, xdg-desktop-portal-hyprland, xdg-desktop-portal-gtk, hyprpolkitagent, hyprlock, hypridle | Базовая сессия с терминалом, кириллицей, порталами, агентом polkit и блокировкой |
-| `desktop` | waybar, rofi, yazi | Попробовать верхнюю панель, лаунчер и файловый менеджер с колонками |
+| `base` | hyprland, kitty, fish, neovim, ttf-dejavu, ttf-jetbrains-mono-nerd, noto-fonts, xdg-desktop-portal-hyprland, xdg-desktop-portal-gtk, hyprpolkitagent, hyprlock, hypridle | Базовая сессия с терминалом, кириллицей, порталами, агентом polkit и блокировкой |
+| `desktop` | waybar, rofi, yazi, swaync, mako, pavucontrol, blueman, papirus-icon-theme, firefox, wl-clipboard, cliphist | Попробовать верхнюю панель, лаунчер и файловый менеджер с колонками |
 | `audio` | pipewire-pulse, wireplumber | Выбран звук через PipeWire. При действующем PulseAudio или другом менеджере сессии проверьте предложенные замены |
 | `network` | networkmanager | Выбран NetworkManager. На системе с настроенной сетью сначала проверьте, какой сервис уже управляет устройствами |
 | `bluetooth` | bluez, bluez-utils | Есть Bluetooth-адаптер и нужен bluetoothctl |
@@ -109,23 +109,25 @@ mkdir -p "$config_dir/nvim"
 ln -sT "$PWD/configs/nvim/init.lua" "$config_dir/nvim/init.lua"
 ```
 
-Таким же способом можно подключить каждый файл ниже, создав его родительский каталог. Если файл уже существует, сравните настройки перед объединением. Для Waybar нужны оба файла. Установщик по-прежнему управляет пакетами; применение системных настроек выполняется отдельно.
+Таким же способом можно подключить каждый файл ниже, создав его родительский каталог. Если файл уже существует, сравните настройки перед объединением. Для Waybar нужны оба файла. Для кнопок сети и звука установите группы network и audio.
 
 | Пакет | Файл относительно configs/ или отдельно указанный путь | Что настроено |
 | --- | --- | --- |
 | hyprland | `hypr/hyprland.lua` | Монитор, плитки, фокус, сочетания и правила окон |
 | kitty | `kitty/kitty.conf` | Fish, шрифт, цвета и отступы |
 | fish | `fish/functions/n.fish` | Автозагружаемая команда n для Neovim |
-| neovim | `nvim/init.lua` | Номера строк, подсветка строки, поиск и направление новых разделений |
+| neovim | `nvim/init.lua` | Тема и встроенный LSP для React, C# и Rust |
 | ttf-dejavu | `fontconfig/conf.d/60-rice-monospace.conf` | Предпочтительный моноширинный шрифт через Fontconfig. Проверка: `fc-match monospace` |
 | xdg-desktop-portal-hyprland | `hypr/xdph.conf` | Запоминание разрешения на захват по умолчанию выключено |
 | xdg-desktop-portal-gtk | `xdg-desktop-portal/hyprland-portals.conf` | В сессии Hyprland портал выбора файлов обслуживает GTK, захват экрана — Hyprland |
 | hyprpolkitagent | `hyprpolkitagent/hyprpolkitagent.conf` | Подробности запроса авторизации и поле пароля |
 | hyprlock | `hypr/hyprlock.conf` | Тёмный фон и поле пароля на каждом мониторе |
 | hypridle | `hypr/hypridle.conf` | Блокировка после 10 минут бездействия и запрос блокировки перед сном |
+| swaync | `swaync/config.json`, `swaync/style.css` | Быстрые настройки и уведомления на Super+Shift+N |
+| fish | `fish/conf.d/rice.fish` | Приглашение, Git и код ошибки |
 | waybar | `waybar/config.jsonc`, `waybar/style.css` | Рабочие пространства, лаунчер, раскладка, звук и часы |
 | rofi | `rofi/config.rasi` | Поиск приложений и открытых окон, шрифт и цвета |
-| yazi | `yazi/yazi.toml` | Три колонки, предпросмотр, естественная сортировка, каталоги в начале |
+| yazi | `yazi/yazi.toml`, `yazi/theme.toml` | Три колонки, предпросмотр, естественная сортировка, каталоги в начале |
 | pipewire-pulse | `pipewire/pipewire-pulse.conf.d/60-rice.conf` | Минимальный размер запроса аудиоданных для PulseAudio-совместимых клиентов |
 | wireplumber | `wireplumber/wireplumber.conf.d/60-rice.conf` | Восстановление профилей устройств и маршрутов аудио (WirePlumber 0.5+) |
 | networkmanager | `system/NetworkManager/conf.d/60-rice.conf` → `/etc/NetworkManager/conf.d/60-rice.conf` | Обычная детализация журнала, уровень INFO |
@@ -136,9 +138,9 @@ ln -sT "$PWD/configs/nvim/init.lua" "$config_dir/nvim/init.lua"
 
 ### Проверка Rofi и Waybar в обеих сессиях
 
-- В Classic запустите Waybar командой `waybar` после подключения конфигов; в Canvas панель уже запускается при входе.
+- В Classic после подключения конфигов запустите `swaync` и `waybar` в отдельных терминалах. В Canvas панель уже запускается при входе.
 - Откройте два окна (в Classic можно на разных рабочих пространствах, в Canvas — в разных колонках). Нажмите `Super+Shift+R`, найдите второе окно и нажмите Enter: фокус должен перейти к нему без запуска нового экземпляра. `Ctrl+Tab` переключает режим Rofi, Escape закрывает меню. `Super+R` и кнопка «Приложения» открывают поиск приложений.
-- `Super+Space` меняет раскладку; индикатор должен обновиться с EN на RU и обратно. При активном PipeWire с `pipewire-pulse` или PulseAudio прокрутка над «Звук» меняет громкость текущего выхода, а клик переключает mute через `pactl`.
+- `Super+Space` меняет раскладку; индикатор должен обновиться с EN на RU и обратно. При активном PipeWire с `pipewire-pulse` или PulseAudio прокрутка над «Звук» меняет громкость текущего выхода, а клик переключает mute через `wpctl`.
 
 ## Canvas MVP (Hyprland 0.56.2)
 
@@ -148,7 +150,7 @@ ln -sT "$PWD/configs/nvim/init.lua" "$config_dir/nvim/init.lua"
 ```sh
 env LIBGL_ALWAYS_SOFTWARE=1 "$HOME/hyprland-rice/scripts/start-canvas"
 ```
-Для обычного GPU запустите тот же скрипт без переменной Mesa. Waybar показывает заголовок окна, лаунчер, раскладку, звук и часы; Mako обслуживает уведомления. Оба используют слой top. При наличии другого агента уведомлений используйте одного владельца сервиса.
+Для обычного GPU запустите тот же скрипт без переменной Mesa. Waybar показывает заголовок окна, лаунчер, раскладку, звук и часы; SwayNC обслуживает уведомления. Если SwayNC отсутствует, Canvas запускает Mako. При наличии другого агента уведомлений используйте одного владельца сервиса.
 
 | Клавиши | Действие |
 | --- | --- |
@@ -157,7 +159,7 @@ env LIBGL_ALWAYS_SOFTWARE=1 "$HOME/hyprland-rice/scripts/start-canvas"
 | Super+F | Фуллскрин: занять весь монитор |
 | Super+← / → | Выбрать соседнее окно |
 | Super+Shift+← / → | Переместить окно |
-| Super+Enter / N / E / B | Kitty с Fish / Neovim / Yazi / Firefox |
+| Super+Enter / N / E / B | Kitty с Fish / Neovim / Yazi / Zen или Firefox |
 | Super+R / Super+Shift+R | Меню приложений / выбор открытого окна в Rofi |
 
 Проверка: откройте три приложения, выберите среднее и переключите C → M → F → M → C с модификатором Super. Проверьте возврат в колонку, видимость рамки, панели и уведомлений. Для возврата к классической сессии сохраните работу, выйдите через Super+Shift+Escape и войдите привычным способом.
