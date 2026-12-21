@@ -4,7 +4,7 @@
 
 [![Галерея Rofi и панель Waybar на фоне «Алтай»](assets/gallery.png)](assets/wallpapers/README.md)
 
-**Super+W** открывает [галерею обоев](assets/wallpapers/README.md), **Super+Shift+W** меняет фон. Для снимков используйте **Super+Print** или **Super+Shift+Print**. После обновления пересоберите Rice и обновите бинарник в SDDM по [руководству](GUIDE.md).
+**Super+W** открывает [галерею обоев](assets/wallpapers/README.md), **Super+Shift+W** меняет фон. Для снимков используйте **Super+Print** или **Super+Shift+Print**. В [Canvas](#canvas-mvp-hyprland-0562) достаточно локальной сборки. Для профилей «Rice · …» обновите установленный бинарник по [руководству](GUIDE.md).
 
 [Руководство по установке и работе](GUIDE.md) описывает Hyprland с Waybar, Rofi и SwayNC, а также Hyprland и niri с Monolith. В нём есть установка Zen, настройка Neovim для React, C# и Rust, проверка из TTY и добавление профилей в SDDM. Профиль хранится в [src/profile.rs](src/profile.rs). Для сборки выполните `cargo build --release --locked`. Команда `target/release/rice guide` открывает руководство в терминале.
 
@@ -148,6 +148,16 @@ ln -sT "$PWD/configs/nvim/init.lua" "$config_dir/nvim/init.lua"
 
 ## Canvas MVP (Hyprland 0.56.2)
 
+Для обоев, снимков и панели управления нужен исполняемый файл Rice. Скрипт `install.sh` устанавливает пакеты Arch, а Rice собирается отдельно. Если Cargo отсутствует, установите Rust и системный линковщик по [руководству](GUIDE.md). Выполните из своей учётной записи после установки пакетов и после обновлений проекта.
+
+```sh
+cd ~/hyprland-rice
+cargo build --release --locked
+./target/release/rice wallpaper list
+```
+
+При входе через «01 Hyprland Canvas» Hyprland добавляет `$RICE_ROOT/target/release` в PATH для новых процессов, включая Waybar. Переустанавливать профиль SDDM не нужно. Если вы уже в Canvas, выполните `hyprctl reload` и `./target/release/rice wallpaper restore`. Для обновления уже открытой панели и терминалов перезайдите в Canvas.
+
 Эксперимент для одного монитора: одно рабочее пространство, горизонтальная лента scrolling и новые колонки шириной в пол-экрана. Обычный вход через SDDM сохраняет dwindle. Пакеты MVP входят в base и desktop; список можно проверить командой `./install.sh --dry-run base desktop`. Установка недостающих пакетов через `--apply` включает обновление Arch и может изменить версию Hyprland.
 
 Сохраните работу, выйдите из графической сессии и запустите в TTY на тестовой VirtualBox:
@@ -165,6 +175,8 @@ env LIBGL_ALWAYS_SOFTWARE=1 "$HOME/hyprland-rice/scripts/start-canvas"
 | Super+Shift+← / → | Переместить окно |
 | Super+Enter / N / E / B | Kitty с Fish / Neovim / Yazi / Zen или Firefox |
 | Super+R / Super+Shift+R | Меню приложений / выбор открытого окна в Rofi |
+| Super+W / Super+Shift+W | Галерея обоев / следующий фон |
+| Super+Print / Super+Shift+Print | Снимок экрана / области |
 
 Проверка: откройте три приложения, выберите среднее и переключите C → M → F → M → C с модификатором Super. Проверьте возврат в колонку, видимость рамки, панели и уведомлений. Для возврата к классической сессии сохраните работу, выйдите через Super+Shift+Escape и войдите привычным способом.
 

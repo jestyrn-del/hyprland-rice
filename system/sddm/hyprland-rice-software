@@ -4,4 +4,6 @@ export LIBGL_ALWAYS_SOFTWARE=1
 if [ "${1:-}" = "--canvas" ]; then
     exec "$HOME/hyprland-rice/scripts/start-canvas"
 fi
-exec /usr/bin/start-hyprland -- -c "$HOME/hyprland-rice/configs/hypr/hyprland.lua"
+export RICE_ROOT="$HOME/hyprland-rice"
+export RICE_CONFIG="$RICE_ROOT/configs"
+exec /usr/bin/start-hyprland -- -c "$RICE_CONFIG/hypr/hyprland.lua"

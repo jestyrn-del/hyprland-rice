@@ -6,7 +6,7 @@
 @define-color warn #ff9aab;
 
 * {
-    font-family: "Noto Sans", "JetBrainsMono Nerd Font", "DejaVu Sans", sans-serif;
+    font-family: "Noto Sans", "DejaVu Sans", sans-serif;
     font-size: 13px;
     font-weight: 600;
     min-height: 0;
@@ -18,19 +18,15 @@ window#waybar { background: transparent; color: @ink; }
     border-radius: 14px;
     padding: 3px;
 }
-#custom-launcher, #custom-wallpaper, #custom-controls, #custom-notifications {
-    font-family: "JetBrainsMono Nerd Font", monospace;
-    font-size: 17px;
-}
-#custom-launcher, #custom-controls, #custom-notifications, #workspaces button,
+#custom-launcher, #custom-wallpaper, #custom-controls, #custom-notifications, #workspaces button,
 #clock, #network, #pulseaudio, #language {
     padding: 0 10px;
     border: 0;
     border-radius: 10px;
     color: @ink;
 }
-#custom-launcher { background: @accent; color: @base; padding: 0 14px 0 11px; }
-#custom-wallpaper { color: @muted; padding: 0 10px; border-radius: 10px; }
+#custom-launcher { background: @accent; color: @base; padding: 0 14px; }
+#custom-wallpaper { color: @muted; }
 #custom-wallpaper:hover { background: @panel; color: @accent; }
 #workspaces { margin: 0 3px; }
 #workspaces button { background: transparent; box-shadow: none; }

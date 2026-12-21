@@ -8,13 +8,13 @@
     "modules-center": ["clock"],
     "modules-right": ["hyprland/language", "network", "pulseaudio", "custom/notifications", "custom/controls"],
     "custom/launcher": {
-        "format": "",
+        "format": "Меню",
         "tooltip-format": "Приложения  ·  Super + R",
         "on-click": "rofi -config \"${RICE_CONFIG:-$HOME/.config}/rofi/config.rasi\" -sidebar-mode -show drun",
         "on-click-right": "rofi -config \"${RICE_CONFIG:-$HOME/.config}/rofi/config.rasi\" -sidebar-mode -show window"
     },
     "custom/wallpaper": {
-        "format": "󰸉",
+        "format": "Обои",
         "tooltip-format": "Обои  ·  Super + W\nПравая кнопка — следующий фон",
         "on-click": "rice wallpaper",
         "on-click-right": "rice wallpaper next"
@@ -40,17 +40,16 @@
     },
     "network": {
         "interval": 30,
-        "format-wifi": "   {signalStrength}%",
-        "format-ethernet": "󰈀  LAN",
-        "format-disconnected": "󰖪  Нет сети",
+        "format-wifi": "Wi-Fi  {signalStrength}%",
+        "format-ethernet": "LAN",
+        "format-disconnected": "Нет сети",
         "tooltip-format": "{ifname}  ·  {ipaddr}",
         "tooltip-format-wifi": "{essid}  ·  {ipaddr}",
         "on-click": "kitty nmtui"
     },
     "pulseaudio": {
-        "format": "{icon}  {volume}%",
-        "format-icons": ["", "", ""],
-        "format-muted": "󰖁  Тихо",
+        "format": "Звук  {volume}%",
+        "format-muted": "Без звука",
         "scroll-step": 4,
         "max-volume": 100,
         "on-click": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
@@ -61,9 +60,10 @@
         "return-type": "json",
         "format": "{icon} {}",
         "format-icons": {
-            "notification": "󱅫", "none": "󰂚", "dnd-notification": "󰂛", "dnd-none": "󰂛",
-            "inhibited-notification": "󱅫", "inhibited-none": "󰂚",
-            "dnd-inhibited-notification": "󰂛", "dnd-inhibited-none": "󰂛"
+            "notification": "Уведомления", "none": "Уведомления",
+            "dnd-notification": "Не беспокоить", "dnd-none": "Не беспокоить",
+            "inhibited-notification": "Пауза", "inhibited-none": "Пауза",
+            "dnd-inhibited-notification": "Не беспокоить", "dnd-inhibited-none": "Не беспокоить"
         },
         "restart-interval": 15,
         "exec-on-event": false,
@@ -71,7 +71,7 @@
         "on-click-right": "swaync-client -d"
     },
     "custom/controls": {
-        "format": "󰒓",
+        "format": "Управление",
         "tooltip-format": "Управление  ·  Super + D",
         "on-click": "if command -v rice >/dev/null; then rice controls; else swaync-client -t; fi"
     }
