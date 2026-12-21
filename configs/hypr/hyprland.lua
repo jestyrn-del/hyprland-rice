@@ -78,7 +78,9 @@ hl.window_rule({
     center = true,
     size = "monitor_w*0.55 monitor_h*0.60",
 })
-hl.bind("SUPER + Return", hl.dsp.exec_cmd("kitty --class rice-terminal --start-as normal -o shell=fish"))
+-- Floating windows bypass the canvas layout and stay fixed when zooming.
+local terminal = plugin and "kitty -o shell=fish" or "kitty --class rice-terminal --start-as normal -o shell=fish"
+hl.bind("SUPER + Return", hl.dsp.exec_cmd(terminal))
 hl.bind("SUPER + SHIFT + Return", hl.dsp.exec_cmd("kitty -o shell=fish"))
 hl.bind("SUPER + N", hl.dsp.exec_cmd("kitty nvim"))
 local rofi = os.getenv("RICE_CONFIG") and [[rofi -config "$RICE_CONFIG/rofi/config.rasi" ]] or "rofi "
@@ -90,7 +92,7 @@ hl.bind("SUPER + SHIFT + N", hl.dsp.exec_cmd("swaync-client -t"))
 hl.bind("SUPER + B", hl.dsp.exec_cmd("if command -v rice >/dev/null; then rice browser; elif command -v zen-browser >/dev/null; then zen-browser; else firefox; fi"))
 hl.bind("SUPER + E", hl.dsp.exec_cmd("kitty yazi"))
 hl.bind("SUPER + L", hl.dsp.exec_cmd("hyprlock"))
-hl.bind("SUPER + K", hl.dsp.window.close())
+hl.bind("SUPER + C", hl.dsp.window.close())
 local function rice(args)
     return "if command -v rice >/dev/null; then exec rice " .. args ..
         [[; else hyprctl notify 0 7000 'rgb(ff9aab)' 'Rice не найден. Выполните в каталоге hyprland-rice: cargo build --release --locked'; fi]]
@@ -114,9 +116,17 @@ if canvas then
         end
         hl.bind("SUPER + minus", hl.dsp.layout("out"))
         hl.bind("SUPER + equal", hl.dsp.layout("in"))
+        hl.bind("SUPER + mouse_up", hl.dsp.layout("in-pointer"))
+        hl.bind("SUPER + mouse_down", hl.dsp.layout("out-pointer"))
+        hl.bind("SUPER + O", hl.dsp.layout("overview"))
+        hl.bind("SUPER + 0", hl.dsp.layout("reset"))
+    else
+        hl.on("hyprland.start", function()
+            hl.exec_cmd([[hyprctl notify 0 7000 'rgb(ff9aab)' 'Canvas без плагина. Работает лента scrolling. Для зума соберите make -C plugins/canvas и перезайдите.']])
+        end)
     end
     -- Hyprland fullscreen states: none, maximized, fullscreen.
-    for key, state in pairs({ C = 0, M = 1, F = 2 }) do
+    for key, state in pairs({ K = 0, M = 1, F = 2 }) do
         hl.bind("SUPER + " .. key, hl.dsp.window.fullscreen_state({
             internal = state, client = state, action = "set", layout_aware = false,
         }))

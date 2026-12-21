@@ -41,7 +41,7 @@ pub fn render(desktop: Desktop, software: bool) -> String {
     let mode = format!("{width}x{height}@{hz}");
     match desktop {
         Desktop::Hyprland => hyprland(&mode),
-        Desktop::Niri => niri(&mode, software),
+        Desktop::Niri => niri(&mode, software, false),
     }
 }
 
@@ -90,7 +90,7 @@ hl.on("hyprland.start", function() hl.exec_cmd("rice shell") end)
         )
         .unwrap();
     }
-    for (key, state) in [("C", 0), ("M", 1), ("F", 2)] {
+    for (key, state) in [("K", 0), ("M", 1), ("F", 2)] {
         writeln!(
             out,
             r#"hl.bind("SUPER + {key}", hl.dsp.window.fullscreen_state({{
@@ -109,7 +109,7 @@ hl.bind("SUPER + SHIFT + {direction}", hl.dsp.window.move({{ direction = "{direc
 hl.bind("SUPER + CTRL + {direction}", hl.dsp.window.resize({{ x = {x}, y = {y}, relative = true }}), {{ repeating = true }})"#).unwrap();
     }
     out.push_str(
-        r#"hl.bind("SUPER + K", hl.dsp.window.close())
+        r#"hl.bind("SUPER + C", hl.dsp.window.close())
 hl.bind("SUPER + SHIFT + V", hl.dsp.window.float({ action = "toggle" }))
 hl.bind("SUPER + SHIFT + Escape", hl.dsp.exit())
 hl.bind("SUPER + mouse:272", hl.dsp.window.drag(), { mouse = true })
@@ -119,7 +119,18 @@ hl.bind("SUPER + mouse:273", hl.dsp.window.resize(), { mouse = true })
     out
 }
 
-fn niri(mode: &str, software: bool) -> String {
+pub fn preview(software: bool) -> String {
+    let (width, height, hz) = MONITOR;
+    niri(&format!("{width}x{height}@{hz}"), software, true)
+}
+
+fn niri(mode: &str, software: bool, preview: bool) -> String {
+    // The host already owns the clipboard bridge and session services.
+    let shell = if preview {
+        r#"spawn-at-startup "monolith-bar""#
+    } else {
+        r#"spawn-at-startup "rice" "shell""#
+    };
     let animations = if software {
         "animations { off; }\n"
     } else {
@@ -159,7 +170,7 @@ window-rule {{
     default-column-width {{ proportion 0.55; }}
     default-window-height {{ proportion 0.6; }}
 }}
-spawn-at-startup "rice" "shell"
+{shell}
 binds {{
 "##
     );
@@ -171,9 +182,9 @@ binds {{
         .unwrap();
     }
     out.push_str(
-        r#"    Mod+K repeat=false { close-window; }
+        r#"    Mod+C repeat=false { close-window; }
     Mod+O repeat=false { toggle-overview; }
-    Mod+C { center-column; }
+    Mod+K { center-column; }
     Mod+M repeat=false { maximize-column; }
     Mod+F repeat=false { fullscreen-window; }
     Mod+Shift+V repeat=false { toggle-window-floating; }
@@ -200,6 +211,14 @@ binds {{
 mod tests {
     use super::*;
     #[test]
+    fn nested_niri_starts_only_monolith() {
+        let config = preview(true);
+        assert!(config.contains(r#"spawn-at-startup "monolith-bar""#));
+        assert!(!config.contains(r#""rice" "shell""#));
+        assert!(config.contains("Mod+C repeat=false { close-window; }"));
+    }
+
+    #[test]
     fn both_sessions_share_shortcuts_and_start_one_shell() {
         validate().unwrap();
         let kdl = render(Desktop::Niri, true);
@@ -207,6 +226,9 @@ mod tests {
         assert!(kdl.contains("animations { off; }"));
         assert!(!render(Desktop::Niri, false).contains("animations { off; }"));
         assert!(lua.contains("SUPER + SHIFT + Return"));
+        assert!(lua.contains(r#"hl.bind("SUPER + C", hl.dsp.window.close())"#));
+        assert!(kdl.contains("Mod+C repeat=false { close-window; }"));
+        assert!(kdl.contains("Mod+K { center-column; }"));
         for &(key, _) in LAUNCH {
             assert!(lua.contains(&format!("rice launch {key}\"")));
             assert!(kdl.contains(&format!("\"launch\" \"{key}\"")));

@@ -20,11 +20,13 @@ rice wallpaper [list | next | set ФАЙЛ]
 rice screenshot [area]
 rice render НОВАЯ_ПАПКА
 rice check hyprland|niri
+rice preview niri
 rice start hyprland|niri [--software|--gpu] [--waybar]";
 
 struct Session {
     software: bool,
     waybar: bool,
+    preview: bool,
 }
 
 impl Session {
@@ -48,7 +50,16 @@ impl Session {
         Ok(Self {
             software: software.unwrap_or(profile::SOFTWARE_RENDERING),
             waybar,
+            preview: false,
         })
+    }
+
+    fn preview() -> Self {
+        Self {
+            software: env::var("LIBGL_ALWAYS_SOFTWARE").as_deref() == Ok("1"),
+            waybar: false,
+            preview: true,
+        }
     }
 
     fn programs(&self) -> &'static [&'static str] {
@@ -102,11 +113,21 @@ impl Desktop {
     }
 
     fn start(self, path: &Path, session: Session) -> Result<()> {
-        let (program, flag, desktop) = match self {
-            Self::Hyprland => ("start-hyprland", "--", "Hyprland"),
-            Self::Niri => ("niri", "--session", "niri"),
+        let (program, desktop) = match self {
+            Self::Hyprland => ("start-hyprland", "Hyprland"),
+            Self::Niri => ("niri", "niri"),
         };
         let mut cmd = Command::new(program);
+        if session.preview {
+            cmd.env_remove("RICE_LAYOUT")
+                .env_remove("RICE_CANVAS_PLUGIN")
+                .env_remove("HYPRLAND_INSTANCE_SIGNATURE");
+        } else {
+            cmd.arg(match self {
+                Self::Hyprland => "--",
+                Self::Niri => "--session",
+            });
+        }
         let apps = path.parent().unwrap().join("apps");
         theme::write(&apps)?;
         theme::session(&mut cmd, &apps);
@@ -121,7 +142,7 @@ impl Desktop {
         } else {
             cmd.env_remove("LIBGL_ALWAYS_SOFTWARE");
         }
-        Err(cmd.args([flag, "-c"]).arg(path).exec().into())
+        Err(cmd.arg("-c").arg(path).exec().into())
     }
 }
 
@@ -236,10 +257,27 @@ fn session(desktop: Desktop, start: Option<Session>) -> Result<()> {
         return Err("Проверьте XDG_RUNTIME_DIR".into());
     }
     if let Some(options) = &start {
-        if env::var_os("WAYLAND_DISPLAY").is_some() || env::var_os("DISPLAY").is_some() {
+        let graphical =
+            env::var_os("WAYLAND_DISPLAY").is_some() || env::var_os("DISPLAY").is_some();
+        if options.preview {
+            if !graphical
+                || env::var_os("NIRI_SOCKET").is_some()
+                || env::var("RICE_SHELL").as_deref() == Ok("monolith")
+            {
+                return Err(
+                    "Запускайте просмотр из Canvas или другой графической сессии без Monolith"
+                        .into(),
+                );
+            }
+        } else if graphical {
             return Err("Запускайте основную сессию из TTY или SDDM".into());
         }
-        for program in options.programs().iter().chain(["kitty", "fish"].iter()) {
+        let extra: &[&str] = if options.preview {
+            &["niri"]
+        } else {
+            &["kitty", "fish"]
+        };
+        for program in options.programs().iter().chain(extra) {
             if !available(program) {
                 return Err(format!("Не найден {program}. См. rice guide").into());
             }
@@ -254,7 +292,12 @@ fn session(desktop: Desktop, start: Option<Session>) -> Result<()> {
     let software = start
         .as_ref()
         .map_or(profile::SOFTWARE_RENDERING, |s| s.software);
-    fs::write(&path, config::render(desktop, software))?;
+    let config = if start.as_ref().is_some_and(|s| s.preview) {
+        config::preview(software)
+    } else {
+        config::render(desktop, software)
+    };
+    fs::write(&path, config)?;
     desktop.verify(&path)?;
     // The compositor may reopen the file on reload. logind clears the runtime directory.
     if let Some(options) = start {
@@ -317,6 +360,7 @@ fn run() -> Result<()> {
         ["style"] => return actions::style(),
         ["render", dir] => return render(Path::new(dir)),
         ["check", name] => return session(name.parse()?, None),
+        ["preview", "niri"] => return session(Desktop::Niri, Some(Session::preview())),
         ["start", name, flags @ ..] => {
             let desktop = name.parse()?;
             return session(desktop, Some(Session::parse(desktop, flags)?));
