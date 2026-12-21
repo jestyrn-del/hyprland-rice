@@ -11,7 +11,11 @@ pub fn launch(key: &str) -> Result<()> {
         .iter()
         .find(|row| row.0 == key)
         .ok_or("Неизвестная клавиша")?;
-    if env::var("RICE_SHELL").as_deref() == Ok("waybar") {
+    let canvas = env::var("RICE_LAYOUT").as_deref() == Ok("canvas");
+    // Standalone Monolith has no PAM setup. Keep Canvas on Hyprlock and Rofi.
+    if env::var("RICE_SHELL").as_deref() == Ok("waybar")
+        || (canvas && matches!(key, "R" | "Shift+R" | "L"))
+    {
         if let ["monolith-bar", "msg", action @ ..] = *args {
             return waybar::action(action);
         }
@@ -157,10 +161,11 @@ pub fn shell() -> Result<()> {
     {
         helper(Command::new("VBoxClient").args(["--clipboard", "--session-type", "wayland"]));
     }
-    if use_history(vbox, env::var("RICE_CLIPBOARD_HISTORY").ok().as_deref()) {
+    let waybar = env::var("RICE_SHELL").as_deref() == Ok("waybar");
+    if waybar && use_history(vbox, env::var("RICE_CLIPBOARD_HISTORY").ok().as_deref()) {
         helper(Command::new("wl-paste").args(["--type", "text", "--watch", "cliphist", "store"]));
     }
-    if env::var("RICE_SHELL").as_deref() == Ok("waybar") {
+    if waybar {
         helper(Command::new(env::current_exe()?).args(["wallpaper", "restore"]));
         return waybar::shell();
     }

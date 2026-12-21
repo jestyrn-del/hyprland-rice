@@ -188,6 +188,6 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
         throw std::runtime_error("rice-canvas: rebuild with matching Hyprland headers");
     if (!HyprlandAPI::addTiledAlgo(handle, "rice-canvas", &typeid(Canvas), []() -> UP<ITiledAlgorithm> { return makeUnique<Canvas>(); }))
         throw std::runtime_error("rice-canvas: layout registration failed");
-    return {"rice-canvas", "Bounded interactive 2D layout", "hyprland-rice", "0.2"};
+    return {"rice-canvas", "Bounded interactive 2D layout", "hyprland-rice", "0.3"};
 }
 APICALL EXPORT void PLUGIN_EXIT() {}

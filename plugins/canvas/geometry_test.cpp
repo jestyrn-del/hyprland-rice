@@ -36,6 +36,14 @@ int main() {
     closeTo(camera.x, 0);
     closeTo(camera.y, 0);
 
+    camera.scale(2);
+    camera.reveal({1.8, 0, .2, .2});
+    closeTo(camera.x, 1.5);
+    closeTo(camera.y, 0);
+    camera.reveal({.5, .25, 1., 1.});
+    closeTo(camera.x, .75);
+    closeTo(camera.y, .5);
+
     const auto free = nearest({.36, .27, .3, .3}, {tile}, 1.8);
     assert(free);
     closeTo(free->x, .36);
@@ -49,6 +57,12 @@ int main() {
     closeTo(edge->x, 1.5);
     closeTo(edge->y, 0);
     assert(!nearest(tile, {{0, 0, 2, 2}}, 1.));
+
+    Rect diagonal{.25, .25, .25, .25};
+    resize(diagonal, .5, .5, false, false, {tile});
+    closeTo(diagonal.w, .75);
+    closeTo(diagonal.y + diagonal.h, tile.y);
+    assert(!diagonal.overlaps(tile));
 
     Rect box{.2, .8, .3, .4};
     resize(box, .6, .1, false, false, {tile});

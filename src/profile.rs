@@ -87,3 +87,12 @@ pub const LAUNCH: &[(&str, &[&str])] = &[
     ("L", &["monolith-bar", "msg", "lock"]),
     ("F1", &["rice", "help-window"]),
 ];
+
+pub const CANVAS_KEYS: &[(&str, &str)] = &[
+    ("minus", "out"),
+    ("equal", "in"),
+    ("mouse_up", "in-pointer"),
+    ("mouse_down", "out-pointer"),
+    ("O", "overview"),
+    ("0", "reset"),
+];

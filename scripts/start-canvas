@@ -2,6 +2,12 @@
 set -eu
 RICE_ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 export RICE_ROOT
+rice="$RICE_ROOT/target/release/rice"
+# Keep the old login usable between git pull and rebuilding the Rust binary.
+if [ -x "$rice" ] && "$rice" --help | grep -q '^rice canvas '; then
+    exec "$rice" canvas start
+fi
+echo 'Canvas: запуск резервного Lua. Соберите cargo build --release --locked.' >&2
 export RICE_CONFIG="$RICE_ROOT/configs"
 export RICE_LAYOUT=canvas
 unset RICE_CANVAS_PLUGIN

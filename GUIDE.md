@@ -1,8 +1,36 @@
 # Arch Rice · руководство пользователя
 
-Rice запускает рабочий стол на установленной Arch Linux. Выберите один из трёх профилей при входе. Hyprland использует горизонтальную ленту scrolling. В niri доступны прокручиваемые колонки и обзор окон. Оба композитора работают с Monolith. В третьем профиле Hyprland использует Waybar, Rofi и центр уведомлений SwayNC.
+Для двумерного холста выберите «01 Hyprland Canvas». В этом профиле Rice запускает Hyprland с плагином rice-canvas и оболочкой Monolith или Waybar. В отдельном режиме niri доступны прокручиваемые колонки и обзор окон. Как настроить уже установленный пункт SDDM, описано ниже.
 
 На VirtualBox начните с Hyprland. Настройки по умолчанию рассчитаны на 1920×1080 при 60 Гц, масштаб 1 и программный рендеринг Mesa. Генератор проверен с Hyprland 0.56.2-4 и niri 26.04.
+
+## Обновление установленного «01 Hyprland Canvas»
+
+Используйте обычную учётную запись в Arch. Для сборки нужны Cargo, rustc, g++, make, pkgconf и заголовки установленного Hyprland. Для загрузки Monolith нужны curl и sha256sum. Выполняйте следующие команды по порядку, продолжайте только после успешного завершения каждой.
+
+```sh
+cd ~/hyprland-rice
+git pull --ff-only
+cargo build --release --locked
+make -C plugins/canvas test
+make -B -C plugins/canvas
+./target/release/rice check canvas
+./target/release/rice canvas setup
+./target/release/rice canvas status
+```
+
+Команда `setup` выбирает Monolith. Если программа monolith-bar уже доступна, Rice использует её. Иначе на Linux x86_64 Rice скачает только monolith-bar 8.0.12 в `~/.local/bin` и проверит SHA-256 до установки. Полная установка Monolith описана в разделе 2.
+
+Сохраните работу, выйдите через **Super+Shift+Escape** и снова выберите **01 Hyprland Canvas (VirtualBox, software)**. Перезагрузка конфига через hyprctl не заменяет процесс оболочки и загруженную библиотеку. Откройте **Super+Enter** и выполните `rice canvas status`. Ожидаются оболочка `monolith` и раскладка `rice-canvas`. Проверьте панель управления через **Super+D**, настройки через **Super+S**, обзор холста через **Super+O**. Чтобы применить тёмную тему Rice к существующим настройкам Monolith, выполните `rice style`.
+
+| Команда для следующего входа через тот же пункт | Результат |
+| --- | --- |
+| `rice canvas use monolith` | Hyprland с холстом и Monolith |
+| `rice canvas use waybar` | Hyprland с холстом, Waybar и SwayNC |
+| `rice canvas use auto` | Monolith при наличии monolith-bar, иначе Waybar. Это исходная настройка |
+| `rice canvas use niri` | Полная сессия niri с Monolith. Требуются niri и monolith-bar. Плагин Hyprland здесь не используется |
+
+Выбор хранится в `~/.config/rice/canvas-session` или в каталоге XDG_CONFIG_HOME. При ошибке входа откройте TTY через Ctrl+Alt+F3, войдите под своим пользователем и выполните `~/hyprland-rice/target/release/rice canvas use waybar`. Если подозреваете проблему с плагином, для проверки из свободной TTY выполните `env LIBGL_ALWAYS_SOFTWARE=1 RICE_DISABLE_PLUGIN=1 ~/hyprland-rice/scripts/start-canvas`. Доступна также отдельная классическая сессия Hyprland.
 
 ## 1. Сборка
 
@@ -38,7 +66,7 @@ curl -fL https://github.com/apolloKapa/monolith/releases/download/v8.0.12/monoli
 echo 'e513e6f7ce02be4e56e07cb3a4c11efe89fdc41a4063034e2bc6d2f6e025c59c  target/monolith-bar' | sha256sum -c - && test ! -e ~/.local/bin/monolith-bar && install -Dm755 target/monolith-bar ~/.local/bin/monolith-bar
 ```
 
-Часть виджетов и интеграций требует файлов полной установки. Для блокировки экрана через Super+L сначала настройте PAM через полный установщик Monolith и проверьте разблокировку в тестовой сессии.
+Часть виджетов и интеграций требует файлов полной установки. В Hyprland Canvas комбинации Super+R и Super+Shift+R запускают Rofi, Super+L запускает Hyprlock. В других профилях с Monolith для блокировки экрана через Super+L сначала настройте PAM через полный установщик Monolith и проверьте разблокировку в тестовой сессии.
 
 ### Просмотр niri без выхода из Canvas
 
@@ -74,7 +102,7 @@ cd ~/hyprland-rice
 
 ## 4. Вход через SDDM
 
-**Если вы уже используете «01 Hyprland Canvas»**, оставьте этот профиль. Он читает Lua из репозитория и запускает локальную сборку. После `git pull --ff-only` выполните `cargo build --release --locked` в каталоге проекта. Для обоев и снимков нужны пакеты `rofi awww grim slurp libnotify`. Перезайдите в Canvas и проверьте `command -v rice` в новом терминале. Ожидается путь `~/hyprland-rice/target/release/rice`. Команда `rice wallpaper list` должна показать шесть встроенных обоев. Дальше переходите к разделу 5.
+**Если вы уже используете «01 Hyprland Canvas»**, достаточно выполнить шаги обновления в начале руководства. Скрипт входа запускает локальную сборку `target/release/rice`. Она создаёт конфиг композитора и приложений в XDG_RUNTIME_DIR, проверяет его и добавляет каталог сборки в PATH. Если сборка отсутствует или устарела, остаётся резервный запуск старого Lua из репозитория. Для обоев и снимков нужны пакеты `rofi awww grim slurp libnotify`.
 
 ### Профили «Rice · Hyprland» и «Rice · niri»
 
@@ -110,7 +138,7 @@ Super — клавиша с логотипом Windows.
 | Super+Shift+стрелка | Переместить окно или колонку |
 | Super+Ctrl+стрелка | Изменить размер с шагом 30 пикселей |
 | Super+Shift+V | Перевести окно между лентой и плавающим режимом |
-| Super+L | Блокировка через Hyprlock в Waybar или через Monolith с настроенным PAM |
+| Super+L | Блокировка через Hyprlock в Hyprland Canvas и Waybar или через Monolith с настроенным PAM |
 | Super+F1 | Открыть это руководство. Поиск через /, выход через q |
 | Super+Shift+Escape | Завершить сессию |
 
@@ -122,7 +150,7 @@ Super — клавиша с логотипом Windows.
 
 ### Холст в «01 Hyprland Canvas»
 
-После обновления выполните `make -C plugins/canvas test` и `make -B -C plugins/canvas` из каталога проекта и заново войдите в Canvas. Проверьте `hyprctl plugin list` (rice-canvas 0.2) и `hyprctl getoption general:layout` (rice-canvas). В запасном режиме scrolling работает горизонтальная лента.
+После обновления выполните `make -C plugins/canvas test` и `make -B -C plugins/canvas` из каталога проекта и заново войдите в Canvas. Проверьте `hyprctl plugin list` (rice-canvas 0.3) и `hyprctl getoption general:layout` (rice-canvas). Команда `rice check canvas` проверяет синтаксис конфига. Окончательно подтвердить загрузку плагина можно только внутри сессии. Пока Hyprland не зарегистрировал rice-canvas, работает запасная горизонтальная лента scrolling без масштабирования.
 
 Выйдите из разворота через Super+K. Нажмите Super+O для обзора всего холста. Удерживайте Super и перетащите окно левой кнопкой. Правая кнопка меняет размер. Колесо с Super приближает или отдаляет область под курсором, клавиши минус и равно с Super меняют масштаб вокруг центра. Super+0 возвращает 100%. Super+Alt+стрелки сдвигают камеру. На 50% видна вся область и камера упирается в её границы. Если окно не двигается вместе с остальными, проверьте `hyprctl activewindow`. При `floating: 1` верните его на холст через Super+Shift+V.
 

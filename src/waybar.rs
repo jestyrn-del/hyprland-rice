@@ -13,12 +13,18 @@ fn root() -> Result<PathBuf> {
 
 pub fn shell() -> Result<()> {
     let dir = root()?;
-    Command::new("swaync")
+    if let Err(e) = Command::new("swaync")
         .arg("-c")
         .arg(dir.join("swaync/config.json"))
         .arg("-s")
         .arg(dir.join("swaync/style.css"))
-        .spawn()?;
+        .spawn()
+    {
+        eprintln!("swaync: {e}");
+        if crate::available("mako") {
+            let _ = Command::new("mako").spawn();
+        }
+    }
     Err(Command::new("waybar")
         .arg("-c")
         .arg(dir.join("waybar/canvas.jsonc"))

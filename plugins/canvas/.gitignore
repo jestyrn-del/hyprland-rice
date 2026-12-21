@@ -1,3 +1,5 @@
 *.so
 *.so.tmp
 geometry-test
+libgeometry.a
+libgeometry.a.tmp

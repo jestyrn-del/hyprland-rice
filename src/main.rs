@@ -1,4 +1,5 @@
 mod actions;
+mod canvas;
 mod config;
 mod profile;
 mod theme;
@@ -19,7 +20,8 @@ rice browser | controls | zen КАТАЛОГ_ПРОФИЛЯ
 rice wallpaper [list | next | set ФАЙЛ]
 rice screenshot [area]
 rice render НОВАЯ_ПАПКА
-rice check hyprland|niri
+rice check hyprland|canvas|niri
+rice canvas setup | status | start | use auto|monolith|waybar|niri
 rice preview niri
 rice start hyprland|niri [--software|--gpu] [--waybar]";
 
@@ -71,9 +73,10 @@ impl Session {
     }
 }
 
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 enum Desktop {
     Hyprland,
+    Canvas,
     Niri,
 }
 
@@ -82,8 +85,9 @@ impl FromStr for Desktop {
     fn from_str(name: &str) -> std::result::Result<Self, Self::Err> {
         match name {
             "hyprland" => Ok(Self::Hyprland),
+            "canvas" => Ok(Self::Canvas),
             "niri" => Ok(Self::Niri),
-            _ => Err("Выберите hyprland или niri"),
+            _ => Err("Выберите hyprland, canvas или niri"),
         }
     }
 }
@@ -91,14 +95,14 @@ impl FromStr for Desktop {
 impl Desktop {
     fn file(self) -> &'static str {
         match self {
-            Self::Hyprland => "hyprland.lua",
+            Self::Hyprland | Self::Canvas => "hyprland.lua",
             Self::Niri => "config.kdl",
         }
     }
 
     fn verify(self, path: &Path) -> Result<()> {
         let (program, flag) = match self {
-            Self::Hyprland => ("Hyprland", "--verify-config"),
+            Self::Hyprland | Self::Canvas => ("Hyprland", "--verify-config"),
             Self::Niri => ("niri", "validate"),
         };
         let status = Command::new(program)
@@ -114,7 +118,7 @@ impl Desktop {
 
     fn start(self, path: &Path, session: Session) -> Result<()> {
         let (program, desktop) = match self {
-            Self::Hyprland => ("start-hyprland", "Hyprland"),
+            Self::Hyprland | Self::Canvas => ("start-hyprland", "Hyprland"),
             Self::Niri => ("niri", "niri"),
         };
         let mut cmd = Command::new(program);
@@ -124,9 +128,15 @@ impl Desktop {
                 .env_remove("HYPRLAND_INSTANCE_SIGNATURE");
         } else {
             cmd.arg(match self {
-                Self::Hyprland => "--",
+                Self::Hyprland | Self::Canvas => "--",
                 Self::Niri => "--session",
             });
+        }
+        if self == Self::Canvas {
+            cmd.env("RICE_LAYOUT", "canvas");
+        } else {
+            cmd.env_remove("RICE_LAYOUT")
+                .env_remove("RICE_CANVAS_PLUGIN");
         }
         let apps = path.parent().unwrap().join("apps");
         theme::write(&apps)?;
@@ -227,6 +237,10 @@ fn render(dir: &Path) -> Result<()> {
     fs::create_dir(dir)?;
     let result = (|| -> Result<()> {
         theme::write(&dir.join("apps"))?;
+        fs::write(
+            dir.join("canvas.lua"),
+            config::render(Desktop::Canvas, profile::SOFTWARE_RENDERING),
+        )?;
         wallpaper::install(&dir.join("wallpapers"))?;
         fs::write(dir.join("rice-waybar.desktop"), "[Desktop Entry]\nType=Application\nName=Rice · Hyprland + Waybar\nDesktopNames=Hyprland\nExec=/usr/local/bin/rice start hyprland --waybar\n")?;
         for (desktop, label, name) in [
@@ -277,7 +291,13 @@ fn session(desktop: Desktop, start: Option<Session>) -> Result<()> {
         } else {
             &["kitty", "fish"]
         };
-        for program in options.programs().iter().chain(extra) {
+        // A missing optional Waybar helper should not prevent a Canvas login.
+        let required = if desktop == Desktop::Canvas {
+            &[][..]
+        } else {
+            options.programs()
+        };
+        for program in required.iter().chain(extra) {
             if !available(program) {
                 return Err(format!("Не найден {program}. См. rice guide").into());
             }
@@ -298,7 +318,24 @@ fn session(desktop: Desktop, start: Option<Session>) -> Result<()> {
         config::render(desktop, software)
     };
     fs::write(&path, config)?;
-    desktop.verify(&path)?;
+    if desktop == Desktop::Canvas {
+        if let Some(plugin) = canvas::plugin() {
+            env::set_var("RICE_CANVAS_PLUGIN", plugin);
+        } else {
+            env::remove_var("RICE_CANVAS_PLUGIN");
+        }
+    }
+    if let Err(e) = desktop.verify(&path) {
+        if desktop != Desktop::Canvas
+            || start.is_none()
+            || env::var_os("RICE_CANVAS_PLUGIN").is_none()
+        {
+            return Err(e);
+        }
+        eprintln!("Canvas: {e}. Повторная проверка в режиме scrolling.");
+        env::remove_var("RICE_CANVAS_PLUGIN");
+        desktop.verify(&path)?;
+    }
     // The compositor may reopen the file on reload. logind clears the runtime directory.
     if let Some(options) = start {
         return desktop.start(&path, options);
@@ -323,6 +360,7 @@ fn run() -> Result<()> {
     match args.as_slice() {
         [] | ["-h" | "--help"] => println!("{USAGE}"),
         ["guide"] => print!("{GUIDE}"),
+        ["canvas", options @ ..] => return canvas::run(options),
         ["packages"]
         | ["packages", "dev"]
         | ["packages", "--apply"]
@@ -351,6 +389,9 @@ fn run() -> Result<()> {
         ["doctor"] | ["doctor", "--waybar"] => {
             return doctor(Session::parse(Desktop::Hyprland, &args[1..])?)
         }
+        ["controls"] if env::var("RICE_SHELL").as_deref() == Ok("monolith") => {
+            return actions::launch("D")
+        }
         ["controls"] => return waybar::controls(),
         ["wallpaper", options @ ..] => return wallpaper::run(options),
         ["screenshot"] => return actions::screenshot(false),
@@ -361,6 +402,10 @@ fn run() -> Result<()> {
         ["render", dir] => return render(Path::new(dir)),
         ["check", name] => return session(name.parse()?, None),
         ["preview", "niri"] => return session(Desktop::Niri, Some(Session::preview())),
+        ["start", "canvas"] => return canvas::run(&["start"]),
+        ["start", "canvas", ..] => {
+            return Err("Для выбора профиля используйте rice canvas use".into())
+        }
         ["start", name, flags @ ..] => {
             let desktop = name.parse()?;
             return session(desktop, Some(Session::parse(desktop, flags)?));
