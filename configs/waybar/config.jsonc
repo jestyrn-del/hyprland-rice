@@ -4,7 +4,7 @@
     "height": 38,
     "margin": "8 12 0 12",
     "spacing": 4,
-    "modules-left": ["custom/launcher", "hyprland/workspaces", "hyprland/window"],
+    "modules-left": ["custom/launcher", "custom/wallpaper", "hyprland/workspaces", "hyprland/window"],
     "modules-center": ["clock"],
     "modules-right": ["hyprland/language", "network", "pulseaudio", "custom/notifications", "custom/controls"],
     "custom/launcher": {
@@ -12,6 +12,12 @@
         "tooltip-format": "Приложения  ·  Super + R",
         "on-click": "rofi -config \"${RICE_CONFIG:-$HOME/.config}/rofi/config.rasi\" -sidebar-mode -show drun",
         "on-click-right": "rofi -config \"${RICE_CONFIG:-$HOME/.config}/rofi/config.rasi\" -sidebar-mode -show window"
+    },
+    "custom/wallpaper": {
+        "format": "󰸉",
+        "tooltip-format": "Обои  ·  Super + W\nПравая кнопка — следующий фон",
+        "on-click": "rice wallpaper",
+        "on-click-right": "rice wallpaper next"
     },
     "hyprland/workspaces": {
         "format": "{name}",
@@ -21,8 +27,8 @@
     "hyprland/window": { "max-length": 36, "icon": true, "icon-size": 17 },
     "clock": {
         "format": "{:%a, %d %b   ·   %H:%M}",
-        "format-alt": "{:%d.%m.%Y   ·   %H:%M:%S}",
-        "interval": 1,
+        "format-alt": "{:%A, %d.%m.%Y   ·   %H:%M}",
+        "interval": 60,
         "tooltip-format": "<tt>{calendar}</tt>",
         "calendar": { "format": { "today": "<b><u>{}</u></b>" } }
     },
@@ -33,6 +39,7 @@
         "on-click": "hyprctl switchxkblayout all next"
     },
     "network": {
+        "interval": 30,
         "format-wifi": "   {signalStrength}%",
         "format-ethernet": "󰈀  LAN",
         "format-disconnected": "󰖪  Нет сети",
@@ -58,7 +65,8 @@
             "inhibited-notification": "󱅫", "inhibited-none": "󰂚",
             "dnd-inhibited-notification": "󰂛", "dnd-inhibited-none": "󰂛"
         },
-        "restart-interval": 5,
+        "restart-interval": 15,
+        "exec-on-event": false,
         "on-click": "swaync-client -t",
         "on-click-right": "swaync-client -d"
     },

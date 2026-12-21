@@ -28,7 +28,7 @@ const FILES: &[(&str, &str)] = templates![
     "zen/userChrome.css",
 ];
 
-fn palette(text: &str) -> String {
+pub fn palette(text: &str) -> String {
     // Substitute each original token once, even when two profile colors are swapped.
     let mut result = String::with_capacity(text.len());
     for token in text.split_inclusive(|c: char| !c.is_ascii_hexdigit()) {

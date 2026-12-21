@@ -80,6 +80,13 @@ hl.bind("SUPER + B", hl.dsp.exec_cmd("if command -v rice >/dev/null; then rice b
 hl.bind("SUPER + E", hl.dsp.exec_cmd("kitty yazi"))
 hl.bind("SUPER + L", hl.dsp.exec_cmd("hyprlock"))
 hl.bind("SUPER + K", hl.dsp.window.close())
+hl.bind("SUPER + W", hl.dsp.exec_cmd("rice wallpaper"))
+hl.bind("SUPER + SHIFT + W", hl.dsp.exec_cmd("rice wallpaper next"))
+hl.bind("SUPER + Print", hl.dsp.exec_cmd("rice screenshot"))
+hl.bind("SUPER + SHIFT + Print", hl.dsp.exec_cmd("rice screenshot area"))
+hl.on("hyprland.start", function()
+    hl.exec_cmd("command -v rice >/dev/null && rice wallpaper restore")
+end)
 if canvas then
     hl.config({ scrolling = { column_width = 0.5, fullscreen_on_one_column = false } })
     if plugin then

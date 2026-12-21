@@ -38,17 +38,20 @@ fn rofi() -> Command {
 }
 
 fn menu(title: &str, rows: &[u8]) -> Result<Option<usize>> {
-    let mut child = rofi()
-        .args([
-            "-dmenu",
-            "-no-custom",
-            "-format",
-            "i",
-            "-p",
-            title,
+    choose(
+        title,
+        rows,
+        &[
             "-theme-str",
             "mainbox { children: [ inputbar, listview ]; }",
-        ])
+        ],
+    )
+}
+
+pub fn choose(title: &str, rows: &[u8], options: &[&str]) -> Result<Option<usize>> {
+    let mut child = rofi()
+        .args(["-dmenu", "-no-custom", "-format", "i", "-p", title])
+        .args(options)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()?;
@@ -66,6 +69,11 @@ fn menu(title: &str, rows: &[u8]) -> Result<Option<usize>> {
 
 pub fn controls() -> Result<()> {
     let actions: &[(&str, &str, &[&str])] = &[
+        (
+            "Сменить обои",
+            "preferences-desktop-wallpaper",
+            &["rice", "wallpaper"],
+        ),
         ("Звук и устройства", "audio-volume-high", &["pavucontrol"]),
         ("Сеть и Wi-Fi", "network-wireless", &["kitty", "nmtui"]),
         ("Bluetooth", "bluetooth", &["blueman-manager"]),

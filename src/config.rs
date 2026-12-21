@@ -36,12 +36,12 @@ pub fn validate() -> Result<()> {
     Ok(())
 }
 
-pub fn render(desktop: Desktop) -> String {
+pub fn render(desktop: Desktop, software: bool) -> String {
     let (width, height, hz) = MONITOR;
     let mode = format!("{width}x{height}@{hz}");
     match desktop {
         Desktop::Hyprland => hyprland(&mode),
-        Desktop::Niri => niri(&mode),
+        Desktop::Niri => niri(&mode, software),
     }
 }
 
@@ -119,9 +119,14 @@ hl.bind("SUPER + mouse:273", hl.dsp.window.resize(), { mouse = true })
     out
 }
 
-fn niri(mode: &str) -> String {
+fn niri(mode: &str, software: bool) -> String {
+    let animations = if software {
+        "animations { off; }\n"
+    } else {
+        ""
+    };
     let mut out = format!(
-        r##"output "{NIRI_OUTPUT}" {{
+        r##"{animations}output "{NIRI_OUTPUT}" {{
     mode "{mode}"
     scale {SCALE}
 }}
@@ -197,8 +202,10 @@ mod tests {
     #[test]
     fn both_sessions_share_shortcuts_and_start_one_shell() {
         validate().unwrap();
-        let kdl = render(Desktop::Niri);
-        let lua = render(Desktop::Hyprland);
+        let kdl = render(Desktop::Niri, true);
+        let lua = render(Desktop::Hyprland, true);
+        assert!(kdl.contains("animations { off; }"));
+        assert!(!render(Desktop::Niri, false).contains("animations { off; }"));
         assert!(lua.contains("SUPER + SHIFT + Return"));
         for &(key, _) in LAUNCH {
             assert!(lua.contains(&format!("rice launch {key}\"")));

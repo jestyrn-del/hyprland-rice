@@ -18,7 +18,7 @@ window#waybar { background: transparent; color: @ink; }
     border-radius: 14px;
     padding: 3px;
 }
-#custom-launcher, #custom-controls, #custom-notifications {
+#custom-launcher, #custom-wallpaper, #custom-controls, #custom-notifications {
     font-family: "JetBrainsMono Nerd Font", monospace;
     font-size: 17px;
 }
@@ -30,6 +30,8 @@ window#waybar { background: transparent; color: @ink; }
     color: @ink;
 }
 #custom-launcher { background: @accent; color: @base; padding: 0 14px 0 11px; }
+#custom-wallpaper { color: @muted; padding: 0 10px; border-radius: 10px; }
+#custom-wallpaper:hover { background: @panel; color: @accent; }
 #workspaces { margin: 0 3px; }
 #workspaces button { background: transparent; box-shadow: none; }
 #workspaces button.empty, #window, #pulseaudio.muted { color: @muted; }

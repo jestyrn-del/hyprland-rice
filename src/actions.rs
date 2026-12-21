@@ -3,7 +3,7 @@ use std::env;
 use std::fs;
 use std::io::Write;
 use std::os::unix::process::CommandExt;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 pub fn launch(key: &str) -> Result<()> {
@@ -41,6 +41,54 @@ pub fn browser() -> Result<()> {
 
 pub fn help_window() -> Result<()> {
     Err(Command::new("kitty").args(["rice", "pager"]).exec().into())
+}
+
+pub fn screenshot(area: bool) -> Result<()> {
+    let mut grim = Command::new("grim");
+    let niri = env::var_os("NIRI_SOCKET").is_some();
+    if area && !niri {
+        let selection = Command::new("slurp").output()?;
+        if !selection.status.success() || selection.stdout.is_empty() {
+            return Ok(());
+        }
+        grim.args(["-g", std::str::from_utf8(&selection.stdout)?.trim()]);
+    }
+    let dir = match env::var_os("GRIM_DEFAULT_DIR").map(PathBuf::from) {
+        Some(dir) if dir.is_absolute() => dir,
+        _ => {
+            PathBuf::from(env::var_os("HOME").ok_or("Не задан HOME")?).join("Pictures/Screenshots")
+        }
+    };
+    fs::create_dir_all(&dir)?;
+    let stamp = Command::new("date").arg("+%Y-%m-%d_%H-%M-%S_%N").output()?;
+    let path = dir.join(format!(
+        "Rice-{}.png",
+        std::str::from_utf8(&stamp.stdout)?.trim()
+    ));
+    if niri {
+        let action = if area {
+            "screenshot"
+        } else {
+            "screenshot-screen"
+        };
+        return Err(Command::new("niri")
+            .args(["msg", "action", action, "--path"])
+            .arg(path)
+            .exec()
+            .into());
+    }
+    let file = fs::File::create_new(&path)?;
+    let result = grim.arg("-").stdout(file).status();
+    if !matches!(&result, Ok(status) if status.success()) {
+        let _ = fs::remove_file(&path);
+        return Err(format!("grim: {}", result?).into());
+    }
+    println!("{}", path.display());
+    let _ = Command::new("notify-send")
+        .args(["-a", "Rice", "Снимок сохранён"])
+        .arg(path)
+        .status();
+    Ok(())
 }
 
 pub fn pager() -> Result<()> {
@@ -113,7 +161,11 @@ pub fn shell() -> Result<()> {
         helper(Command::new("wl-paste").args(["--type", "text", "--watch", "cliphist", "store"]));
     }
     if env::var("RICE_SHELL").as_deref() == Ok("waybar") {
+        helper(Command::new(env::current_exe()?).args(["wallpaper", "restore"]));
         return waybar::shell();
+    }
+    if let Err(error) = crate::wallpaper::run(&["restore"]) {
+        eprintln!("Обои: {error}");
     }
     Err(Command::new("monolith-bar").exec().into())
 }

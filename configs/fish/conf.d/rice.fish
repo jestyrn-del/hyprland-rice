@@ -14,7 +14,9 @@ set -g fish_color_comment 9cacc1
 set -g fish_color_operator c7a6ff
 set -g fish_pager_color_prefix 6ce1ca --bold
 set -g fish_pager_color_description 9cacc1
-set -g __fish_git_prompt_showdirtystate 1
+if test "$LIBGL_ALWAYS_SOFTWARE" != 1
+    set -g __fish_git_prompt_showdirtystate 1
+end
 set -g __fish_git_prompt_color_branch c7a6ff
 set -g __fish_git_prompt_color_dirtystate f4cb86
 

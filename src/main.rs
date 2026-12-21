@@ -2,6 +2,7 @@ mod actions;
 mod config;
 mod profile;
 mod theme;
+mod wallpaper;
 mod waybar;
 
 use std::env;
@@ -15,6 +16,8 @@ type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 const GUIDE: &str = include_str!("../GUIDE.md");
 const USAGE: &str = "rice packages [dev] [--apply] | doctor [--waybar] | guide | style
 rice browser | controls | zen КАТАЛОГ_ПРОФИЛЯ
+rice wallpaper [list | next | set ФАЙЛ]
+rice screenshot [area]
 rice render НОВАЯ_ПАПКА
 rice check hyprland|niri
 rice start hyprland|niri [--software|--gpu] [--waybar]";
@@ -142,7 +145,9 @@ fn doctor(session: Session) -> Result<()> {
         "cliphist",
     ]);
     programs.extend(session.programs());
+    programs.extend(["rofi", "grim", "slurp", "notify-send"]);
     if session.waybar {
+        programs.extend(["awww", "awww-daemon"]);
         programs.extend([
             "wpctl",
             "pavucontrol",
@@ -201,12 +206,16 @@ fn render(dir: &Path) -> Result<()> {
     fs::create_dir(dir)?;
     let result = (|| -> Result<()> {
         theme::write(&dir.join("apps"))?;
+        wallpaper::install(&dir.join("wallpapers"))?;
         fs::write(dir.join("rice-waybar.desktop"), "[Desktop Entry]\nType=Application\nName=Rice · Hyprland + Waybar\nDesktopNames=Hyprland\nExec=/usr/local/bin/rice start hyprland --waybar\n")?;
         for (desktop, label, name) in [
             (Desktop::Hyprland, "Hyprland", "hyprland"),
             (Desktop::Niri, "niri", "niri"),
         ] {
-            fs::write(dir.join(desktop.file()), config::render(desktop))?;
+            fs::write(
+                dir.join(desktop.file()),
+                config::render(desktop, profile::SOFTWARE_RENDERING),
+            )?;
             let entry = format!("[Desktop Entry]\nType=Application\nName=Rice · {label} + Monolith\nDesktopNames={label}\nExec=/usr/local/bin/rice start {name}\n");
             fs::write(dir.join(format!("rice-{name}.desktop")), entry)?;
         }
@@ -242,7 +251,10 @@ fn session(desktop: Desktop, start: Option<Session>) -> Result<()> {
     let dir = runtime.join(format!("rice-{}-{stamp}", std::process::id()));
     fs::create_dir(&dir)?;
     let path = dir.join(desktop.file());
-    fs::write(&path, config::render(desktop))?;
+    let software = start
+        .as_ref()
+        .map_or(profile::SOFTWARE_RENDERING, |s| s.software);
+    fs::write(&path, config::render(desktop, software))?;
     desktop.verify(&path)?;
     // The compositor may reopen the file on reload. logind clears the runtime directory.
     if let Some(options) = start {
@@ -297,6 +309,9 @@ fn run() -> Result<()> {
             return doctor(Session::parse(Desktop::Hyprland, &args[1..])?)
         }
         ["controls"] => return waybar::controls(),
+        ["wallpaper", options @ ..] => return wallpaper::run(options),
+        ["screenshot"] => return actions::screenshot(false),
+        ["screenshot", "area"] => return actions::screenshot(true),
         ["browser"] => return actions::browser(),
         ["zen", path] => return theme::zen(Path::new(path)),
         ["style"] => return actions::style(),

@@ -2,6 +2,10 @@
 
 ## Arch Rice · Waybar и Monolith
 
+[![Галерея Rofi и панель Waybar на фоне «Алтай»](assets/gallery.png)](assets/wallpapers/README.md)
+
+**Super+W** открывает [галерею обоев](assets/wallpapers/README.md), **Super+Shift+W** меняет фон. Для снимков используйте **Super+Print** или **Super+Shift+Print**. После обновления пересоберите Rice и обновите бинарник в SDDM по [руководству](GUIDE.md).
+
 [Руководство по установке и работе](GUIDE.md) описывает Hyprland с Waybar, Rofi и SwayNC, а также Hyprland и niri с Monolith. В нём есть установка Zen, настройка Neovim для React, C# и Rust, проверка из TTY и добавление профилей в SDDM. Профиль хранится в [src/profile.rs](src/profile.rs). Для сборки выполните `cargo build --release --locked`. Команда `target/release/rice guide` открывает руководство в терминале.
 
 ## Классические профили и Canvas

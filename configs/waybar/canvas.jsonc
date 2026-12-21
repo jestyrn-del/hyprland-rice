@@ -1,4 +1,4 @@
 {
     "include": "$RICE_CONFIG/waybar/config.jsonc",
-    "modules-left": ["custom/launcher", "hyprland/window"]
+    "modules-left": ["custom/launcher", "custom/wallpaper", "hyprland/window"]
 }
