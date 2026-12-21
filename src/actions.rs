@@ -11,14 +11,8 @@ pub fn launch(key: &str) -> Result<()> {
         .iter()
         .find(|row| row.0 == key)
         .ok_or("Неизвестная клавиша")?;
-    let canvas = env::var("RICE_LAYOUT").as_deref() == Ok("canvas");
-    // Standalone Monolith has no PAM setup. Keep Canvas on Hyprlock and Rofi.
-    if env::var("RICE_SHELL").as_deref() == Ok("waybar")
-        || (canvas && matches!(key, "R" | "Shift+R" | "L"))
-    {
-        if let ["monolith-bar", "msg", action @ ..] = *args {
-            return waybar::action(action);
-        }
+    if let ["@shell", action @ ..] = *args {
+        return waybar::action(action);
     }
     Err(Command::new(args[0]).args(&args[1..]).exec().into())
 }
@@ -49,8 +43,7 @@ pub fn help_window() -> Result<()> {
 
 pub fn screenshot(area: bool) -> Result<()> {
     let mut grim = Command::new("grim");
-    let niri = env::var_os("NIRI_SOCKET").is_some();
-    if area && !niri {
+    if area {
         let selection = Command::new("slurp").output()?;
         if !selection.status.success() || selection.stdout.is_empty() {
             return Ok(());
@@ -69,18 +62,6 @@ pub fn screenshot(area: bool) -> Result<()> {
         "Rice-{}.png",
         std::str::from_utf8(&stamp.stdout)?.trim()
     ));
-    if niri {
-        let action = if area {
-            "screenshot"
-        } else {
-            "screenshot-screen"
-        };
-        return Err(Command::new("niri")
-            .args(["msg", "action", action, "--path"])
-            .arg(path)
-            .exec()
-            .into());
-    }
     let file = fs::File::create_new(&path)?;
     let result = grim.arg("-").stdout(file).status();
     if !matches!(&result, Ok(status) if status.success()) {
@@ -102,31 +83,6 @@ pub fn pager() -> Result<()> {
     if let Err(error) = result {
         if error.kind() != std::io::ErrorKind::BrokenPipe {
             return Err(error.into());
-        }
-    }
-    Ok(())
-}
-
-pub fn style() -> Result<()> {
-    for (setting, value) in [
-        ("bar.position", format!("\"{BAR_POSITION}\"")),
-        ("bar.height", BAR_HEIGHT.to_string()),
-        ("bar.margin", GAP.to_string()),
-        ("bar.clock.hour12", "false".into()),
-        ("bar.clock.weekday", "true".into()),
-        ("theme.mode", "dark".into()),
-        ("theme.radius", RADIUS.to_string()),
-        ("theme.font", "Noto Sans".into()),
-        ("theme.blur", "false".into()),
-        ("notifications.style", "corner".into()),
-        ("notifications.position", "top-right".into()),
-    ] {
-        if !Command::new("monolith-bar")
-            .args(["set", setting, &value])
-            .status()?
-            .success()
-        {
-            return Err(format!("Ошибка Monolith при установке {setting}").into());
         }
     }
     Ok(())
@@ -161,18 +117,11 @@ pub fn shell() -> Result<()> {
     {
         helper(Command::new("VBoxClient").args(["--clipboard", "--session-type", "wayland"]));
     }
-    let waybar = env::var("RICE_SHELL").as_deref() == Ok("waybar");
-    if waybar && use_history(vbox, env::var("RICE_CLIPBOARD_HISTORY").ok().as_deref()) {
+    if use_history(vbox, env::var("RICE_CLIPBOARD_HISTORY").ok().as_deref()) {
         helper(Command::new("wl-paste").args(["--type", "text", "--watch", "cliphist", "store"]));
     }
-    if waybar {
-        helper(Command::new(env::current_exe()?).args(["wallpaper", "restore"]));
-        return waybar::shell();
-    }
-    if let Err(error) = crate::wallpaper::run(&["restore"]) {
-        eprintln!("Обои: {error}");
-    }
-    Err(Command::new("monolith-bar").exec().into())
+    helper(Command::new(env::current_exe()?).args(["wallpaper", "restore"]));
+    waybar::shell()
 }
 
 #[cfg(test)]

@@ -194,19 +194,6 @@ fn apply_waybar(path: &Path, link: &Path, restore: bool) -> Result<()> {
     Ok(())
 }
 
-fn monolith_current() -> Result<Option<PathBuf>> {
-    let output = Command::new("monolith-bar")
-        .args(["get", "wallpaper.path"])
-        .output()?;
-    if !output.status.success() {
-        return Err("Не удалось прочитать настройки Monolith".into());
-    }
-    let value = std::str::from_utf8(&output.stdout)?
-        .trim()
-        .trim_matches('"');
-    Ok((!value.is_empty() && value != "null").then(|| PathBuf::from(value)))
-}
-
 pub fn run(args: &[&str]) -> Result<()> {
     let dir = data()?;
     let pack = dir.join("v1");
@@ -225,16 +212,10 @@ pub fn run(args: &[&str]) -> Result<()> {
         }
         return Ok(());
     }
-    let monolith = env::var("RICE_SHELL").as_deref() == Ok("monolith");
     let link = dir.join("current");
-    let saved = if monolith {
-        monolith_current()?
-    } else {
-        fs::read_link(&link).ok()
-    };
+    let saved = fs::read_link(&link).ok();
     let current = items.iter().position(|p| Some(&p.path) == saved.as_ref());
     let path = match args {
-        ["restore"] if monolith && saved.is_some() => return Ok(()),
         ["restore"] => saved
             .filter(|p| supported(p))
             .unwrap_or_else(|| pack.join(BUILTINS[0].0)),
@@ -253,18 +234,7 @@ pub fn run(args: &[&str]) -> Result<()> {
     if !supported(&path) {
         return Err("Выберите файл JPEG, PNG или WebP".into());
     }
-    if monolith {
-        let status = Command::new("monolith-bar")
-            .args(["set", "wallpaper.path"])
-            .arg(path)
-            .status()?;
-        if !status.success() {
-            return Err("Monolith не удалось установить обои".into());
-        }
-        Ok(())
-    } else {
-        apply_waybar(&path, &link, args == ["restore"])
-    }
+    apply_waybar(&path, &link, args == ["restore"])
 }
 
 #[cfg(test)]

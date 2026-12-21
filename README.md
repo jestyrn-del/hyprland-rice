@@ -1,20 +1,12 @@
 # Personal Hyprland Rice
 
-## Arch Rice · Waybar и Monolith
+## Arch Rice · Hyprland + Waybar
 
 [![Галерея Rofi и панель Waybar на фоне «Алтай»](assets/gallery.png)](assets/wallpapers/README.md)
 
 **Super+W** открывает [галерею обоев](assets/wallpapers/README.md), **Super+Shift+W** меняет фон. Для снимков используйте **Super+Print** или **Super+Shift+Print**. В [Canvas](#canvas-mvp-hyprland-0562) достаточно локальной сборки. Для профилей «Rice · …» обновите установленный бинарник по [руководству](GUIDE.md).
 
-[Руководство по установке и работе](GUIDE.md) описывает Hyprland с Waybar, Rofi и SwayNC, а также Hyprland и niri с Monolith. В нём есть установка Zen, настройка Neovim для React, C# и Rust, проверка из TTY и добавление профилей в SDDM. Профиль хранится в [src/profile.rs](src/profile.rs). Для сборки выполните `cargo build --release --locked`. Команда `target/release/rice guide` открывает руководство в терминале.
-
-### Как увидеть niri и Monolith
-
-Для установленного **01 Hyprland Canvas** выполните [обновление и выбор оболочки](GUIDE.md#обновление-установленного-01-hyprland-canvas). После пересборки `./target/release/rice canvas setup` подключает Monolith к Hyprland при следующем входе. Команда `rice canvas status` показывает текущую оболочку и следующий запуск. Для полного перехода на установленный niri используйте `rice canvas use niri`. Вернуться можно через `rice canvas use monolith` или `rice canvas use waybar`.
-
-Чтобы посмотреть niri в окне из сессии с Waybar, установите `niri` и [Monolith](GUIDE.md#2-выбор-оболочки), соберите Rice и выполните `~/hyprland-rice/target/release/rice preview niri`. В окне работают **Alt+D** для панели управления, **Alt+O** для обзора и **Alt+C** для закрытия активного приложения. Отдельная сессия «Rice · niri + Monolith» в SDDM использует Super.
-
-[![Центр управления Monolith во вложенном niri](assets/monolith.png)](GUIDE.md#2-выбор-оболочки)
+[Руководство](GUIDE.md) · [Настройки Rust](src/profile.rs) · [Сборка Canvas](#canvas-mvp-hyprland-0562)
 
 ## Классические профили и Canvas
 
@@ -164,7 +156,7 @@ cargo build --release --locked
 ./target/release/rice wallpaper list
 ```
 
-Скрипт `scripts/start-canvas` передаёт запуск локальной Rust-сборке. Она добавляет `$RICE_ROOT/target/release` и `~/.local/bin` в PATH, создаёт конфиги приложений и запускает выбранную оболочку. С установленным monolith-bar по умолчанию включится Monolith, иначе Waybar. Перезайдите через SDDM для применения обновлений.
+Скрипт `scripts/start-canvas` запускает локальную Rust-сборку с Hyprland и Waybar. Пересоберите Rice и заново войдите через SDDM. Старый выбор оболочки игнорируется.
 
 С [плагином](#экспериментальный-плагин-canvas) доступен один двумерный холст. Без плагина Hyprland показывает горизонтальную ленту scrolling. В классическом профиле сохраняется dwindle.
 

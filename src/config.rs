@@ -27,7 +27,6 @@ pub fn validate() -> Result<()> {
             return Err(format!("Повторное сочетание Canvas Super+{key}").into());
         }
     }
-    keys.insert("o".into()); // niri overview
     for &(key, cmd) in LAUNCH {
         if !key.split('+').all(|part| {
             !part.is_empty() && part.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_')
@@ -41,13 +40,10 @@ pub fn validate() -> Result<()> {
     Ok(())
 }
 
-pub fn render(desktop: Desktop, software: bool) -> String {
+pub fn render(desktop: Desktop) -> String {
     let (width, height, hz) = MONITOR;
     let mode = format!("{width}x{height}@{hz}");
-    match desktop {
-        Desktop::Hyprland | Desktop::Canvas => hyprland(&mode, desktop == Desktop::Canvas),
-        Desktop::Niri => niri(&mode, software, false),
-    }
+    hyprland(&mode, desktop == Desktop::Canvas)
 }
 
 fn hyprland(mode: &str, canvas: bool) -> String {
@@ -164,121 +160,20 @@ hl.bind("SUPER + mouse:273", hl.dsp.window.resize(), { mouse = true })
     out
 }
 
-pub fn preview(software: bool) -> String {
-    let (width, height, hz) = MONITOR;
-    niri(&format!("{width}x{height}@{hz}"), software, true)
-}
-
-fn niri(mode: &str, software: bool, preview: bool) -> String {
-    // The host already owns the clipboard bridge and session services.
-    let shell = if preview {
-        r#"spawn-at-startup "monolith-bar""#
-    } else {
-        r#"spawn-at-startup "rice" "shell""#
-    };
-    let animations = if software {
-        "animations { off; }\n"
-    } else {
-        ""
-    };
-    let mut out = format!(
-        r##"{animations}output "{NIRI_OUTPUT}" {{
-    mode "{mode}"
-    scale {SCALE}
-}}
-input {{
-    keyboard {{
-        xkb {{
-            layout "{KEYMAP}"
-            options "grp:win_space_toggle"
-        }}
-    }}
-}}
-layout {{
-    background-color "#{BACKGROUND}"
-    gaps {GAP}
-    default-column-width {{ proportion 0.5; }}
-    focus-ring {{ off; }}
-    border {{
-        width {BORDER}
-        active-color "#{ACCENT}"
-        inactive-color "#{INACTIVE}"
-    }}
-}}
-window-rule {{
-    geometry-corner-radius {RADIUS}
-    clip-to-geometry true
-}}
-window-rule {{
-    match app-id="^rice-terminal$"
-    open-floating true
-    default-column-width {{ proportion 0.55; }}
-    default-window-height {{ proportion 0.6; }}
-}}
-{shell}
-binds {{
-"##
-    );
-    for &(key, _) in LAUNCH {
-        writeln!(
-            out,
-            r#"    Mod+{key} repeat=false {{ spawn "rice" "launch" "{key}"; }}"#
-        )
-        .unwrap();
-    }
-    out.push_str(
-        r#"    Mod+C repeat=false { close-window; }
-    Mod+O repeat=false { toggle-overview; }
-    Mod+K { center-column; }
-    Mod+M repeat=false { maximize-column; }
-    Mod+F repeat=false { fullscreen-window; }
-    Mod+Shift+V repeat=false { toggle-window-floating; }
-    Mod+Shift+Escape repeat=false { quit; }
-    Mod+Left { focus-column-left; }
-    Mod+Right { focus-column-right; }
-    Mod+Up { focus-window-up; }
-    Mod+Down { focus-window-down; }
-    Mod+Shift+Left { move-column-left; }
-    Mod+Shift+Right { move-column-right; }
-    Mod+Shift+Up { move-window-up; }
-    Mod+Shift+Down { move-window-down; }
-    Mod+Ctrl+Left { set-column-width "-30"; }
-    Mod+Ctrl+Right { set-column-width "+30"; }
-    Mod+Ctrl+Up { set-window-height "-30"; }
-    Mod+Ctrl+Down { set-window-height "+30"; }
-}
-"#,
-    );
-    out
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     #[test]
-    fn nested_niri_starts_only_monolith() {
-        let config = preview(true);
-        assert!(config.contains(r#"spawn-at-startup "monolith-bar""#));
-        assert!(!config.contains(r#""rice" "shell""#));
-        assert!(config.contains("Mod+C repeat=false { close-window; }"));
-    }
-
-    #[test]
     fn both_sessions_share_shortcuts_and_start_one_shell() {
         validate().unwrap();
-        let kdl = render(Desktop::Niri, true);
-        let lua = render(Desktop::Hyprland, true);
-        assert!(kdl.contains("animations { off; }"));
-        assert!(!render(Desktop::Niri, false).contains("animations { off; }"));
-        assert!(lua.contains("SUPER + SHIFT + Return"));
-        assert!(lua.contains(r#"hl.bind("SUPER + C", hl.dsp.window.close())"#));
-        assert!(kdl.contains("Mod+C repeat=false { close-window; }"));
-        assert!(kdl.contains("Mod+K { center-column; }"));
-        for &(key, _) in LAUNCH {
-            assert!(lua.contains(&format!("rice launch {key}\"")));
-            assert!(kdl.contains(&format!("\"launch\" \"{key}\"")));
+        for desktop in [Desktop::Hyprland, Desktop::Canvas] {
+            let lua = render(desktop);
+            assert!(lua.contains("SUPER + SHIFT + Return"));
+            assert!(lua.contains(r#"hl.bind("SUPER + C", hl.dsp.window.close())"#));
+            for &(key, _) in LAUNCH {
+                assert!(lua.contains(&format!("rice launch {key}\"")));
+            }
+            assert_eq!(lua.matches("rice shell").count(), 1);
         }
-        assert_eq!(lua.matches("rice shell").count(), 1);
-        assert_eq!(kdl.matches("\"rice\" \"shell\"").count(), 1);
     }
 }

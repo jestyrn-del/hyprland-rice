@@ -1,8 +1,6 @@
 //! Профиль Arch Rice. Измените значения и пересоберите rice.
 pub const SOFTWARE_RENDERING: bool = true;
 pub const MONITOR: (u16, u16, u16) = (1920, 1080, 60);
-// Укажите имя из niri msg outputs, если оно отличается на вашей машине.
-pub const NIRI_OUTPUT: &str = "Virtual-1";
 pub const SCALE: f32 = 1.0;
 pub const KEYMAP: &str = "us,ru";
 pub const GAP: u8 = 10;
@@ -19,11 +17,8 @@ pub const CLIPBOARD_HISTORY: bool = true; // В VirtualBox по умолчани
 
 pub const PACKAGES: &[&str] = &[
     "hyprland",
-    "niri",
     "xdg-desktop-portal-hyprland",
-    "xdg-desktop-portal-gnome",
     "xdg-desktop-portal-gtk",
-    "xwayland-satellite",
     "kitty",
     "fish",
     "neovim",
@@ -74,17 +69,17 @@ pub const LAUNCH: &[(&str, &[&str])] = &[
     ("N", &["kitty", "nvim"]),
     ("B", &["rice", "browser"]),
     ("E", &["kitty", "yazi"]),
-    ("R", &["monolith-bar", "msg", "launcher"]),
-    ("Shift+R", &["monolith-bar", "msg", "windows"]),
-    ("D", &["monolith-bar", "msg", "hub"]),
-    ("Shift+N", &["monolith-bar", "msg", "page", "sidebar"]),
+    ("R", &["@shell", "launcher"]),
+    ("Shift+R", &["@shell", "windows"]),
+    ("D", &["@shell", "hub"]),
+    ("Shift+N", &["@shell", "page", "sidebar"]),
     ("W", &["rice", "wallpaper"]),
     ("Shift+W", &["rice", "wallpaper", "next"]),
     ("Print", &["rice", "screenshot"]),
     ("Shift+Print", &["rice", "screenshot", "area"]),
-    ("S", &["monolith-bar", "msg", "settings"]),
-    ("V", &["monolith-bar", "msg", "clipboard"]),
-    ("L", &["monolith-bar", "msg", "lock"]),
+    ("S", &["@shell", "settings"]),
+    ("V", &["@shell", "clipboard"]),
+    ("L", &["@shell", "lock"]),
     ("F1", &["rice", "help-window"]),
 ];
 

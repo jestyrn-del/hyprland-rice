@@ -53,6 +53,10 @@ pub fn write(dir: &Path) -> Result<()> {
         fs::create_dir_all(path.parent().unwrap())?;
         let mut contents = palette(template);
         if relative == "waybar/config.jsonc" {
+            contents = contents.replace(
+                r#""position": "top""#,
+                &format!(r#""position": "{BAR_POSITION}""#),
+            );
             contents = contents.replace("\"height\": 38", &format!("\"height\": {BAR_HEIGHT}"));
         }
         fs::write(path, contents)?;
