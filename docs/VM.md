@@ -61,4 +61,4 @@ journalctl -b -u sddm -n 30 --no-pager
 - [Стандартный конфиг Hyprland 0.57.2](https://github.com/hyprwm/Hyprland/blob/v0.57.2/example/hyprland.lua) и [запуск через start-hyprland](https://github.com/hyprwm/Hyprland/blob/v0.57.2/start/src/main.cpp).
 - [Содержимое virtualbox-guest-utils в Arch](https://archlinux.org/packages/extra/x86_64/virtualbox-guest-utils/files/) и [параметры VBoxClient](https://github.com/VirtualBox/virtualbox/blob/main/src/VBox/Additions/x11/VBoxClient/main.cpp).
 
-Проверены синтаксис Lua штатным валидатором 0.57.2, файл desktop и сценарии с подменой устройств и программ. В облачной среде при проверке конфигурации возникло предупреждение о сокете IPC. Реальная сессия Wayland, вход через SDDM, блокировка и двусторонняя передача текста требуют проверки на целевой ВМ.
+Проверены синтаксис Lua штатным валидатором 0.57.2, файл desktop и сценарии с подменой устройств и программ. В облачной среде при проверке конфигурации возникло предупреждение о сокете IPC. На ВМ владелец подтвердил запуск профиля Rice VM, сеть и работу общего буфера. Блокировку ещё нужно проверить.

@@ -1,0 +1,223 @@
+#!/usr/bin/env bash
+# User entry point. Only pacman receives elevated privileges.
+set -euo pipefail
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+root=$PWD
+state=${XDG_STATE_HOME:-"$HOME/.local/state"}/hyprland-rice
+zen_id=app.zen_browser.zen
+zen_ref="https://flathub.org/repo/appstream/$zen_id.flatpakref"
+default_groups=(session desktop terminal fonts zen files capture media network audio)
+
+die() { printf 'Ошибка: %s\n' "$*" >&2; exit 1; }
+no_args() { (( $# == 0 )) || die "Лишние аргументы: $*"; }
+user_only() { (( EUID != 0 )) || die 'Запустите ./rice без sudo.'; }
+usage() {
+    cat <<'HELP'
+./rice list                         Каталог групп (* — базовые)
+./rice install [ГРУППЫ]             Показать план без изменений
+./rice install [ГРУППЫ] --apply     Установить после подтверждения pacman/Flatpak
+./rice doctor [ГРУППЫ]              Сверить пакеты и проверить сессию
+./rice zen                          Открыть Zen Browser
+./rice layout [ИМЯ]                 Текущая раскладка окон или временная смена
+./rice reload                       Проверить и перечитать активный конфиг Rice
+./rice backup                       Сохранить два конфига проекта и список пакетов
+./rice restore ID [--apply]         Восстановить два конфига в рабочей копии
+./rice update                       Обновить чистую ветку main из origin (ff-only)
+
+Без выбора групп используется базовый набор. Явные группы заменяют его.
+Пример: ./rice install terminal desktop zen --apply
+HELP
+}
+
+# The manifest is data, never sourced as shell code.
+declare -A catalog=() selected=() present=()
+groups_order=()
+load_catalog() {
+    local group pkgs pkg
+    while read -r group pkgs; do
+        [[ -n $group && $group != \#* ]] || continue
+        [[ $group =~ ^[a-z][a-z0-9-]*$ && -n $pkgs ]] || die 'Повреждён список групп.'
+        [[ ! -v catalog[$group] ]] || die "Повтор группы $group"
+        local -a words
+        read -ra words <<< "$pkgs"
+        for pkg in "${words[@]}"; do
+            [[ $pkg =~ ^[a-z0-9][a-z0-9@._+-]*$ ]] || die "Некорректное имя пакета: $pkg"
+        done
+        catalog[$group]=$pkgs
+        groups_order+=("$group")
+    done < install/packages
+}
+list_groups() {
+    local group flag
+    for group in "${groups_order[@]}"; do
+        flag=' '
+        if [[ " ${default_groups[*]} " == *" $group "* ]]; then flag='*'; fi
+        printf '%s %-12s %s\n' "$flag" "$group" "${catalog[$group]}"
+    done
+    echo "* Базовые группы. zen также включает $zen_id из Flathub."
+}
+select_groups() {
+    local group
+    if (( $# == 0 )); then set -- "${default_groups[@]}"; fi
+    for group; do
+        [[ $group =~ ^[a-z][a-z0-9-]*$ ]] || die "Неверная группа: $group"
+        [[ -v catalog[$group] ]] || die "Неизвестная группа: $group (см. ./rice list)"
+        selected[$group]=1
+    done
+}
+arch=false
+zen_missing=false
+missing=()
+inventory() {
+    local group pkg installed
+    local -a words absent
+    if [[ -f /etc/arch-release ]] && command -v pacman >/dev/null; then
+        arch=true
+        installed=$(pacman -Qq) || die 'Не удалось прочитать локальную базу pacman.'
+        while read -r pkg; do
+            [[ -z $pkg ]] || present[$pkg]=1
+        done <<< "$installed"
+    else
+        echo 'Вне Arch доступен только просмотр состава групп.'
+    fi
+    for group in "${groups_order[@]}"; do
+        [[ -v selected[$group] ]] || continue
+        absent=()
+        read -ra words <<< "${catalog[$group]}"
+        for pkg in "${words[@]}"; do
+            if [[ ! -v present[$pkg] ]]; then absent+=("$pkg"); fi
+        done
+        missing+=("${absent[@]}")
+        printf '%-12s %s\n' "$group" "${absent[*]:-OK}"
+    done
+    if [[ -v selected[zen] ]]; then
+        if command -v flatpak >/dev/null && flatpak info "$zen_id" >/dev/null 2>&1; then
+            echo "Zen Browser уже установлен."
+        else
+            zen_missing=true
+            echo "Zen Browser → Flatpak текущего пользователя, $zen_ref"
+        fi
+    fi
+}
+install_apps() {
+    local action=plan arg
+    local -a names=()
+    for arg; do
+        case $arg in
+            --apply|--dry-run)
+                [[ $action == plan ]] || die 'Укажите один режим установки.'
+                action=$arg ;;
+            *) names+=("$arg") ;;
+        esac
+    done
+    select_groups "${names[@]}"
+    echo 'К установке по группам (OK — уже установлено):'
+    inventory
+    if (( ${#missing[@]} )); then
+        echo "Прямых пакетов: ${#missing[@]}. pacman -Syu обновит также всю систему Arch."
+        echo 'Зависимости, размер и замены покажет pacman перед подтверждением.'
+    elif ! $zen_missing; then
+        echo 'Все выбранные приложения уже установлены.'
+        return
+    fi
+    if [[ -v selected[audio] && ( -v present[pulseaudio] || -v present[pipewire-media-session] ) ]]; then
+        die 'Обнаружен другой аудиосервер или менеджер сессии. Выберите группы без audio до отдельного перехода на PipeWire.'
+    fi
+    if [[ $action != --apply ]]; then
+        echo 'Предпросмотр. Для установки добавьте --apply.'
+        return
+    fi
+    user_only
+    $arch || die 'Для применения нужен Arch Linux с pacman.'
+    backup
+    if (( ${#missing[@]} )); then
+        sudo pacman -Syu --needed -- "${missing[@]}"
+    fi
+    if $zen_missing; then
+        flatpak install --user --from "$zen_ref"
+        flatpak info "$zen_id" >/dev/null || die 'Zen не установлен. Повторите ./rice install zen --apply.'
+    fi
+    echo 'Проверка выбранных пакетов:'
+    if (( ${#missing[@]} )); then pacman -Q -- "${missing[@]}"; fi
+}
+
+backup() {
+    user_only
+    local dir
+    (
+        umask 077
+        mkdir -p -- "$state/backups"
+        dir=$(mktemp -d "$state/backups/$(date -u +%Y%m%dT%H%M%SZ)-XXXXXX")
+        for file in hyprland.lua hyprlock.conf; do
+            [[ -f configs/hypr/$file && ! -L configs/hypr/$file ]] || die "Нет обычного файла $file"
+            cp -- "configs/hypr/$file" "$dir/$file"
+        done
+        if command -v pacman >/dev/null; then pacman -Q > "$dir/pacman.txt"; fi
+        printf 'Копия конфигов проекта: %s\n' "$dir"
+    )
+}
+restore() {
+    user_only
+    local id=${1:-} dir file
+    [[ $id =~ ^[0-9]{8}T[0-9]{6}Z-[[:alnum:]]{6}$ ]] || die 'Укажите ID из ./rice backup.'
+    [[ $# == 1 || ( $# == 2 && $2 == --apply ) ]] || die 'Формат: ./rice restore ID [--apply]'
+    dir=$state/backups/$id
+    [[ -d $dir && ! -L $dir && ! -L configs && ! -L configs/hypr ]] || die 'Проверьте пути резервной копии и проекта.'
+    for file in hyprland.lua hyprlock.conf; do
+        [[ -f $dir/$file && ! -L $dir/$file && -f configs/hypr/$file && ! -L configs/hypr/$file ]] || die "Небезопасный путь или отсутствует $file"
+        echo "$dir/$file → $root/configs/hypr/$file"
+    done
+    if [[ ${2:-} != --apply ]]; then echo 'Предпросмотр. Для восстановления добавьте --apply.'; return; fi
+    RICE_ROOT=$root Hyprland --verify-config -c "$dir/hyprland.lua"
+    backup
+    for file in hyprland.lua hyprlock.conf; do
+        local tmp
+        tmp=$(mktemp configs/hypr/.restore-XXXXXX)
+        cp -- "$dir/$file" "$tmp"
+        chmod 644 "$tmp"
+        mv -fT -- "$tmp" "configs/hypr/$file"
+    done
+    echo 'Восстановлены конфиги рабочей копии. Пакеты и установленный профиль SDDM не менялись.'
+}
+active_session() {
+    [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]] || die 'Выполните из терминала Hyprland.'
+}
+layout() {
+    active_session
+    (( $# <= 1 )) || die 'Выберите одну раскладку.'
+    case ${1:-} in
+        '') hyprctl getoption general:layout; hyprctl layouts ;;
+        dwindle|master|scrolling|monocle)
+            hyprctl -r eval "hl.config({ general = { layout = '$1' } })"
+            hyprctl getoption general:layout ;;
+        *) die 'Доступны dwindle, master, scrolling, monocle.' ;;
+    esac
+}
+case ${1:-help} in
+    help|-h|--help) usage ;;
+    list) shift; no_args "$@"; load_catalog; list_groups ;;
+    install) shift; load_catalog; install_apps "$@" ;;
+    doctor)
+        shift; load_catalog; select_groups "$@"
+        echo 'Отсутствующие пакеты:'
+        inventory
+        ./scripts/doctor ;;
+    zen) shift; no_args "$@"; user_only; exec flatpak run "$zen_id" ;;
+    layout) shift; layout "$@" ;;
+    reload)
+        shift; no_args "$@"; active_session
+        [[ -n ${RICE_ROOT:-} && -f $RICE_ROOT/configs/hypr/hyprland.lua ]] || die 'Активный профиль Rice не найден.'
+        echo "Активная конфигурация: $RICE_ROOT/configs/hypr/hyprland.lua"
+        Hyprland --verify-config -c "$RICE_ROOT/configs/hypr/hyprland.lua"
+        hyprctl reload
+        hyprctl configerrors ;;
+    backup) shift; no_args "$@"; backup ;;
+    restore) shift; restore "$@" ;;
+    update)
+        shift; no_args "$@"; user_only
+        [[ $(git branch --show-current) == main ]] || die 'Обновление доступно только в main.'
+        [[ -z $(git status --porcelain) ]] || die 'Сначала сохраните локальные изменения в Git.'
+        backup
+        exec git pull --ff-only origin main ;;
+    *) die 'См. ./rice help' ;;
+esac

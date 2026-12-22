@@ -1,0 +1,19 @@
+# group     packages from core and extra (one group per line)
+session     hyprland hyprlock hypridle hyprpolkitagent xdg-desktop-portal-hyprland xdg-desktop-portal-gtk xdg-utils xdg-user-dirs
+desktop     waybar rofi swaync awww swayosd hyprsunset libnotify wl-clipboard cliphist
+terminal    kitty fish neovim yazi btop git less man-db
+fonts       ttf-jetbrains-mono-nerd noto-fonts noto-fonts-emoji papirus-icon-theme
+zen         flatpak
+files       fd ripgrep fzf zoxide eza bat 7zip unzip unrar poppler ffmpegthumbnailer imagemagick chafa resvg jq
+capture     grim slurp satty wf-recorder hyprpicker
+media       mpv imv zathura zathura-pdf-mupdf playerctl pavucontrol
+network     networkmanager network-manager-applet nm-connection-editor
+audio       pipewire pipewire-audio pipewire-alsa pipewire-pulse wireplumber
+bluetooth   bluez bluez-utils blueman
+storage     udisks2 udiskie baobab gnome-disk-utility
+hardware    brightnessctl power-profiles-daemon upower lm_sensors nvtop
+vm          virtualbox-guest-utils
+dev         base-devel lazygit git-delta shellcheck shfmt python python-pipx rustup nodejs npm
+office      libreoffice-fresh libreoffice-fresh-ru hunspell-ru hunspell-en_us
+creative    inkscape krita gimp kdenlive obs-studio
+personal    keepassxc telegram-desktop thunderbird
