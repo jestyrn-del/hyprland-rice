@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# The host controls the allowed directions. Never log or persist the payload.
+set -euo pipefail
+mode=${1:-start}
+case "$mode" in
+    auto|start|status) ;;
+    *) echo "Usage: $0 [start|status|auto]" >&2; exit 2 ;;
+esac
+skip() {
+    if [[ $mode == auto ]]; then exit 0; fi
+    echo "$1" >&2
+    exit 1
+}
+[[ ${RICE_VM_CLIPBOARD:-1} != 0 ]] || skip "Disabled by RICE_VM_CLIPBOARD=0"
+[[ -c /dev/vboxuser && -r /dev/vboxuser && -w /dev/vboxuser ]] ||
+    skip "No accessible /dev/vboxuser. Check vboxguest and Guest Additions."
+command -v VBoxClient >/dev/null || skip "Install virtualbox-guest-utils (graphical version)."
+[[ -n ${WAYLAND_DISPLAY:-} && -d ${XDG_RUNTIME_DIR:-} ]] ||
+    skip "Run this command inside the guest Wayland session."
+if [[ $mode != status ]]; then
+    exec 9>"$XDG_RUNTIME_DIR/rice-vbox-clipboard.lock"
+    flock -n 9 || exit 0
+fi
+# Also respect an agent started by the system's XDG autostart.
+if pgrep -u "$UID" -f '(^|/)VBoxClient[[:space:]]([^[:space:]]+[[:space:]]+)*--(clipboard|wayland)([[:space:]]|$)' >/dev/null; then
+    [[ $mode == auto ]] || echo "VBoxClient clipboard process detected. Test both directions in the VM."
+    exit 0
+fi
+if [[ $mode == status ]]; then
+    echo "No clipboard process. Run scripts/vm-clipboard start inside Hyprland." >&2
+    exit 1
+fi
+help=$(LC_ALL=C VBoxClient --help 2>&1 || :)
+if [[ $help == *--session-type* ]]; then
+    args=(--clipboard --session-type wayland)
+elif [[ -n ${DISPLAY:-} && $help == *--clipboard* ]]; then
+    echo "Legacy Guest Additions: trying the XWayland bridge." >&2
+    args=(--clipboard)
+else
+    echo "Wayland clipboard unavailable. Check Guest Additions and host versions." >&2
+    exit 1
+fi
+# Let VBoxClient manage its own daemon and PID file. Keep the lock in this shell only.
+VBoxClient "${args[@]}" 9>&-

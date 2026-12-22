@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Launch an isolated config without replacing the user's normal session.
+set -euo pipefail
+export RICE_ROOT
+RICE_ROOT=$(cd -- "$(dirname -- "$0")" && pwd -P)
+config="$RICE_ROOT/configs/hypr/hyprland.lua"
+case ${1:-run} in
+    check) exec Hyprland --verify-config -c "$config" ;;
+    run) ;;
+    *) echo "Usage: $0 [check]" >&2; exit 2 ;;
+esac
+if (( EUID == 0 )) || [[ -z ${XDG_RUNTIME_DIR:-} || ! -d $XDG_RUNTIME_DIR ]]; then
+    echo "Log in on a local TTY or via SDDM as a regular user, without sudo." >&2
+    exit 1
+fi
+if [[ -n ${WAYLAND_DISPLAY:-} || -n ${DISPLAY:-} ]] && [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; then
+    echo "Already inside Hyprland. Start from a free TTY or SDDM." >&2
+    exit 1
+fi
+if ! command -v kitty >/dev/null && ! command -v foot >/dev/null && ! command -v alacritty >/dev/null; then
+    echo "Install a terminal first (kitty, foot or alacritty)." >&2
+    exit 1
+fi
+if [[ -c /dev/vboxguest || -c /dev/vboxuser ]] || [[ $(systemd-detect-virt --vm 2>/dev/null || :) == oracle ]]; then
+    export LIBGL_ALWAYS_SOFTWARE=${LIBGL_ALWAYS_SOFTWARE:-1}
+fi
+unset RICE_LAYOUT RICE_CANVAS_PLUGIN
+export XDG_CURRENT_DESKTOP=Hyprland
+if command -v start-hyprland >/dev/null; then
+    exec start-hyprland -- -c "$config"
+fi
+exec Hyprland -c "$config"

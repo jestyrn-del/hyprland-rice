@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Read-only diagnostic summary. No clipboard access, log dumping or login changes.
+set -u
+cd -- "$(dirname -- "$0")/.."
+printf 'Virtualization: '
+systemd-detect-virt --vm || :
+printf 'Kernel: %s\n' "$(uname -r)"
+if command -v pacman >/dev/null; then
+    pacman -Q hyprland sddm mesa virtualbox-guest-utils 2>&1
+fi
+printf 'Runtime dir: '
+if [[ -d ${XDG_RUNTIME_DIR:-} && -w ${XDG_RUNTIME_DIR:-} ]]; then echo OK; else echo unavailable; fi
+printf 'DRM cards: '
+for f in /dev/dri/card*; do [[ -c $f ]] && printf '%s ' "$f"; done
+echo
+for tool in Hyprland start-hyprland kitty foot alacritty firefox gtk-launch xdg-settings nvim rofi wofi hyprlock VBoxClient; do
+    command -v "$tool" >/dev/null || echo "missing: $tool"
+done
+for f in /usr/local/bin/hyprland-rice-{software,canvas,rescue}; do
+    if [[ -f $f ]] && grep -q 'HOME/hyprland-rice' "$f"; then
+        printf '%s expects ~/hyprland-rice\n' "$f"
+        [[ -x $HOME/hyprland-rice/scripts/start-canvas ]] || echo "  missing launcher in expected checkout"
+        [[ -r $HOME/hyprland-rice/configs/hypr/hyprland.lua ]] || echo "  missing Lua config in expected checkout"
+    fi
+done
+printf 'vboxservice: '
+systemctl is-active vboxservice.service 2>/dev/null || :
+./scripts/vm-clipboard status || :
+./start check

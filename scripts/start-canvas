@@ -1,17 +1,3 @@
 #!/bin/sh
-set -eu
-RICE_ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-export RICE_ROOT
-rice="$RICE_ROOT/target/release/rice"
-# Keep the old login usable between git pull and rebuilding the Rust binary.
-if [ -x "$rice" ] && "$rice" --help | grep -qx 'rice canvas status | start'; then
-    exec "$rice" canvas start
-fi
-echo 'Canvas: запуск резервного Lua. Соберите cargo build --release --locked.' >&2
-export RICE_CONFIG="$RICE_ROOT/configs"
-export RICE_LAYOUT=canvas
-unset RICE_CANVAS_PLUGIN
-if [ "${RICE_DISABLE_PLUGIN:-0}" != 1 ] && [ -r "$RICE_ROOT/plugins/canvas/rice-canvas.so" ]; then
-    export RICE_CANVAS_PLUGIN="$RICE_ROOT/plugins/canvas/rice-canvas.so"
-fi
-exec start-hyprland -- -c "$RICE_ROOT/configs/hypr/hyprland.lua"
+# Compatibility entry for the two previously installed SDDM wrappers.
+exec "$(dirname "$0")/../start"

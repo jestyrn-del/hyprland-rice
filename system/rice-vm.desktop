@@ -1,0 +1,5 @@
+[Desktop Entry]
+Name=Hyprland Rice VM (minimal)
+Type=Application
+Exec=/usr/local/lib/hyprland-rice-vm/start
+TryExec=/usr/local/lib/hyprland-rice-vm/start

@@ -1,1 +1,10 @@
+# Local inventory, machine-specific settings and backups
+/local/
+/backups/
+*.local
+.env
+.env.*
+!.env.example
 /target/
+*.so
+*.log

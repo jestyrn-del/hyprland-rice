@@ -1,5 +1,0 @@
-#!/bin/sh
-set -eu
-export LIBGL_ALWAYS_SOFTWARE=1
-export RICE_SDDM_PROFILE=canvas
-exec "$HOME/hyprland-rice/scripts/start-canvas"

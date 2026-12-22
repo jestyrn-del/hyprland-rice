@@ -1,5 +1,0 @@
-[Desktop Entry]
-Name=Hyprland Classic (rescue, software)
-Type=Application
-DesktopNames=Hyprland
-Exec=/usr/local/bin/hyprland-rice-rescue

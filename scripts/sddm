@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Explicit opt-in. The desktop entry launches a fixed copy as the login user.
+set -euo pipefail
+cd -- "$(dirname -- "$0")/.."
+dest=/usr/local/lib/hyprland-rice-vm
+entry=/usr/share/wayland-sessions/rice-vm.desktop
+files=(start scripts/vm-clipboard configs/hypr/hyprland.lua configs/hypr/hyprlock.conf)
+case ${1:-plan} in
+    plan)
+        printf 'Install %s\n' "$entry" "${files[@]/#/$dest/}"
+        echo "No changes. Use sudo ./scripts/sddm install or sudo ./scripts/sddm remove."
+        exit 0 ;;
+    install|remove) ;;
+    *) echo "Usage: $0 [plan|install|remove]" >&2; exit 2 ;;
+esac
+(( EUID == 0 )) || { echo "Run the install/remove operation with sudo." >&2; exit 1; }
+identical() {
+    [[ ! -L $dest && ! -L $entry ]] && cmp -s system/rice-vm.desktop "$entry" || return 1
+    local f
+    for f in "${files[@]}"; do
+        [[ ! -L $dest/$f ]] && cmp -s "$f" "$dest/$f" || return 1
+    done
+}
+if [[ $1 == install ]]; then
+    if identical; then echo "Already installed."; exit 0; fi
+    if [[ -e $dest || -L $dest || -e $entry || -L $entry ]]; then
+        echo "Existing files differ. Refusing to overwrite." >&2; exit 1
+    fi
+    install -d -m755 "$dest/configs/hypr" "$dest/scripts"
+    install -m755 start "$dest/"
+    install -m755 scripts/vm-clipboard "$dest/scripts/"
+    install -m644 configs/hypr/{hyprland.lua,hyprlock.conf} "$dest/configs/hypr/"
+    install -Dm644 system/rice-vm.desktop "$entry"
+else
+    identical || { echo "Files differ or are missing. Refusing removal." >&2; exit 1; }
+    rm -- "$entry" "${files[@]/#/$dest/}"
+    rmdir -- "$dest/configs/hypr" "$dest/configs" "$dest/scripts" "$dest"
+fi
