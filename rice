@@ -18,7 +18,7 @@ usage() {
 ./rice install [ГРУППЫ] --apply     Установить после подтверждения pacman/Flatpak
 ./rice doctor [ГРУППЫ]              Сверить пакеты и проверить сессию
 ./rice zen                          Открыть Zen Browser
-./rice layout [ИМЯ]                 Текущая раскладка окон или временная смена
+./rice layout [dwindle]             Проверить раскладку или вернуть Dwindle
 ./rice reload                       Проверить и перечитать активный конфиг Rice
 ./rice backup                       Сохранить два конфига проекта и список пакетов
 ./rice restore ID [--apply]         Восстановить два конфига в рабочей копии
@@ -184,14 +184,11 @@ active_session() {
 }
 layout() {
     active_session
-    (( $# <= 1 )) || die 'Выберите одну раскладку.'
-    case ${1:-} in
-        '') hyprctl getoption general:layout; hyprctl layouts ;;
-        dwindle|master|scrolling|monocle)
-            hyprctl -r eval "hl.config({ general = { layout = '$1' } })"
-            hyprctl getoption general:layout ;;
-        *) die 'Доступны dwindle, master, scrolling, monocle.' ;;
-    esac
+    if (( $# )); then
+        [[ $# == 1 && $1 == dwindle ]] || die 'Поддерживается только ./rice layout dwindle.'
+        hyprctl -r eval "hl.config({ general = { layout = 'dwindle' } })"
+    fi
+    hyprctl getoption general:layout
 }
 case ${1:-help} in
     help|-h|--help) usage ;;

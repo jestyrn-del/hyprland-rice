@@ -84,9 +84,15 @@ reject ./rice layout 'master;exit'
 [[ ! -s $LOG ]]
 ./rice reload >/dev/null
 grep -qx 'hyprctl reload' "$LOG"
-for layout in dwindle master scrolling monocle; do
-    ./rice layout "$layout"
-    grep -Fxq "hyprctl -r eval hl.config({ general = { layout = '$layout' } })" "$LOG"
+: > "$LOG"
+for layout in master scrolling monocle; do
+    reject ./rice layout "$layout"
 done
+reject ./rice layout dwindle extra
+[[ ! -s $LOG ]]
+./rice layout
+[[ $(cat "$LOG") == 'hyprctl getoption general:layout' ]]
+./rice layout dwindle
+grep -Fxq "hyprctl -r eval hl.config({ general = { layout = 'dwindle' } })" "$LOG"
 grep -q 'kb_layout = "us,ru", kb_options = "grp:win_space_toggle"' configs/hypr/hyprland.lua
 echo 'Rice tests OK'
